@@ -369,10 +369,10 @@ const calls = [
 </style>
 
 <script>
-	import { SUPPORTS, UNITS, type Side, type SupportId } from '../world/catalog';
-	import { MINE, TICKETS, Command, type Order } from '../world/command';
+	import type { Side, SupportId } from '../world/catalog';
+	import type { Command, Order } from '../world/command';
 	import type { World } from '../world/live';
-	import { Marks } from '../world/marks';
+	import type { Marks } from '../world/marks';
 	import { world } from '../world/page';
 	import type { ModelId } from '../world/vehicle';
 
@@ -386,7 +386,6 @@ const calls = [
 	const end = find('.end');
 	const calls = all<HTMLButtonElement>('[data-call]');
 	const doors = all<HTMLButtonElement>('[data-take]', document);
-	const everything = [...Object.keys(UNITS), 'drone', 'f35', 'su34'] as ModelId[];
 
 	/** Pixels that a finger may slip, and still press. */
 	const SLIP = 9;
@@ -394,7 +393,11 @@ const calls = [
 	const REPEAT = 220;
 	const TALK = 4000;
 
+	/** A page without a live world never needs this. */
+	const bring = async () => ({ ...(await import('../world/catalog')), ...(await import('../world/command')), ...(await import('../world/marks')) });
+
 	let live: World;
+	let kit: Awaited<ReturnType<typeof bring>>;
 	let command: Command | null = null;
 	let marks: Marks | null = null;
 	let entry: HTMLButtonElement | null = null;
@@ -420,7 +423,7 @@ const calls = [
 			const { tickets } = battle.sides[side];
 			const text = find(`[data-tickets='${side}']`);
 			text.textContent = String(Math.ceil(tickets));
-			text.parentElement!.style.setProperty('--share', String(tickets / TICKETS));
+			text.parentElement!.style.setProperty('--share', String(tickets / kit.TICKETS));
 		}
 		all('[data-point]').forEach((mark, i) => (mark.dataset.owner = battle.points[i].owner ?? ''));
 		for (const button of calls) {
@@ -431,7 +434,7 @@ const calls = [
 		}
 		if (!command.winner || !end.hidden) return;
 		end.hidden = false;
-		end.dataset.result = command.winner === MINE ? 'won' : 'lost';
+		end.dataset.result = command.winner === kit.MINE ? 'won' : 'lost';
 		find('[data-again]').focus();
 	};
 
@@ -446,8 +449,8 @@ const calls = [
 
 	const fight = () => {
 		const { battle, stage } = live;
-		command = new Command(battle, stage.camera);
-		marks = new Marks(find<HTMLCanvasElement>('canvas'), battle, command);
+		command = new kit.Command(battle, stage.camera);
+		marks = new kit.Marks(find<HTMLCanvasElement>('canvas'), battle, command);
 		const [now, over] = [command, marks];
 		live.takeCamera({ pose: (delta) => now.pose(delta), drawn: (delta) => over.draw(delta) });
 		command.begin(size());
@@ -460,13 +463,19 @@ const calls = [
 		refresh();
 	};
 
+	/** Whatever a battle needs beyond the film. */
+	const prepare = async () => {
+		kit ??= await bring();
+		await live.load([...Object.keys(kit.UNITS), 'drone', 'f35', 'su34'] as ModelId[]);
+	};
+
 	const open = async (door: HTMLButtonElement) => {
 		if (door.ariaBusy || dialog.open) return;
 		door.ariaBusy = 'true';
 		// Browsers allow sound only as long as they remember the press.
 		live.sound.begin();
 		try {
-			await live.load(everything);
+			await prepare();
 			if (page.dataset.world) {
 				dialog.showModal();
 				entry = door;
@@ -544,7 +553,7 @@ const calls = [
 			if (!at) return say('No enemy in sight');
 			if (command.call(id, at)) obey({ kind: 'call', at: at.clone() });
 		}
-		if (command.armed) say(SUPPORTS[id].name + ': choose a place');
+		if (command.armed) say(kit.SUPPORTS[id].name + ': choose a place');
 		refresh();
 	};
 	// Without a pointer there is no place to choose, so it goes to the nearest enemy.
@@ -589,7 +598,7 @@ const calls = [
 		for (const door of doors) {
 			door.addEventListener('click', () => open(door));
 			// Whoever comes close to the button will likely press it.
-			door.addEventListener('pointerenter', () => live.load(everything).catch(() => {}), { once: true });
+			door.addEventListener('pointerenter', () => prepare().catch(() => {}), { once: true });
 		}
 	});
 </script>
