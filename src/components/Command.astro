@@ -1,0 +1,583 @@
+---
+// The visitor's own battle, over the whole window. Only a live world can open it.
+import { released } from '../data/game.ts';
+
+const calls = [
+	{ id: 'drone', name: 'Recon drone' },
+	{ id: 'barrage', name: 'Artillery barrage' },
+	{ id: 'airstrike', name: 'Air strike' },
+];
+---
+
+<dialog class="command" aria-label="Your battle for Cologne">
+	<canvas aria-hidden="true"></canvas>
+	<div class="field" tabindex="0" role="application" aria-label="Battlefield. Arrow keys drive, space fires at the nearest enemy, 1 to 3 call support, Q and E turn the camera." autofocus></div>
+
+	<div class="score">
+		<p class="blue"><b>BLUE</b> <span data-tickets="nato"></span><i></i></p>
+		<ul aria-label="Points">
+			{['A', 'B', 'C', 'D', 'E'].map((letter) => <li data-point>{letter}</li>)}
+		</ul>
+		<p class="red"><b>RED</b> <span data-tickets="russia"></span><i></i></p>
+	</div>
+
+	<div class="tools">
+		<button type="button" data-leave>Leave</button>
+	</div>
+
+	<p class="news" role="status">
+		<span class="mouse">Click the ground to drive. Click an enemy to fire.</span>
+		<span class="touch">Tap the ground to drive. Tap an enemy to fire.</span>
+		<span data-news></span>
+	</p>
+
+	<div class="calls" role="group" aria-label="Support">
+		{
+			calls.map(({ id, name }) => (
+				<button type="button" class={id} data-call={id} aria-pressed="false">
+					<i aria-hidden="true" />
+					{name}
+				</button>
+			))
+		}
+	</div>
+
+	<div class="end" hidden>
+		<h2 data-won>Cologne is yours</h2>
+		<h2 data-lost>Cologne is lost</h2>
+		<p>Fourteen more places in Germany are waiting in the game.</p>
+		<div>
+			<button type="button" class="button" data-again>Fight again</button>
+			<a class="second" href="#download" data-game>{released ? 'Download the game' : 'Play it from source'}</a>
+		</div>
+	</div>
+</dialog>
+
+<style>
+	.command {
+		position: fixed;
+		inset: 0;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		max-height: none;
+		padding: 0;
+		border: 0;
+		overflow: hidden;
+		background: none;
+		color: var(--text);
+		font-weight: 600;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
+	}
+
+	.command::backdrop {
+		background: none;
+	}
+
+	:global([data-command]) {
+		overflow: hidden;
+	}
+
+	/* Without the opacity, whatever is made visible further in would show. */
+	:global([data-command] body > :not(.world, dialog)) {
+		visibility: hidden;
+		opacity: 0;
+	}
+
+	canvas,
+	.field {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	canvas {
+		/* The size of the picture of the city, so that both agree on every pixel. */
+		height: 100lvh;
+		pointer-events: none;
+	}
+
+	.field {
+		cursor: crosshair;
+		touch-action: none;
+	}
+
+	.field:focus-visible {
+		outline-offset: -3px;
+	}
+
+	.score {
+		position: absolute;
+		top: max(1rem, env(safe-area-inset-top));
+		left: 50%;
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: 0.5rem 1.25rem;
+		width: min(40rem, 100% - 14rem);
+		padding: 0.6rem 1.1rem 0.75rem;
+		translate: -50% 0;
+		border-radius: var(--radius);
+		background: rgb(27 20 42 / 0.82);
+		pointer-events: none;
+	}
+
+	.score p {
+		display: grid;
+		grid-template-columns: auto auto;
+		justify-content: space-between;
+		gap: 0.3rem 0.5rem;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.1;
+	}
+
+	.score .blue b {
+		color: var(--blue);
+	}
+
+	.score .red b {
+		order: 1;
+		color: #ff7b71;
+	}
+
+	.score i {
+		grid-column: 1 / -1;
+		order: 2;
+		height: 0.3rem;
+		border-radius: 1rem;
+		background: linear-gradient(currentcolor, currentcolor) left / calc(var(--share, 1) * 100%) 100% no-repeat rgb(255 255 255 / 0.15);
+		color: var(--blue);
+	}
+
+	.score .red i {
+		background-position: right;
+		color: var(--red);
+	}
+
+	.score ul {
+		display: flex;
+		gap: 0.4rem;
+	}
+
+	.score li {
+		display: grid;
+		place-items: center;
+		width: 1.8rem;
+		height: 1.8rem;
+		border: 2px solid var(--muted);
+		border-radius: 50%;
+		font-size: 1rem;
+		line-height: 1;
+		transition: background-color 0.4s, border-color 0.4s;
+	}
+
+	.score li[data-owner='nato'] {
+		border-color: var(--blue);
+		background: var(--blue-field);
+	}
+
+	.score li[data-owner='russia'] {
+		border-color: var(--red);
+		background: var(--red-field);
+	}
+
+	.tools {
+		position: absolute;
+		top: max(1rem, env(safe-area-inset-top));
+		right: max(1rem, env(safe-area-inset-right));
+		display: flex;
+		gap: 0.5rem;
+	}
+
+	.tools :global(button),
+	.calls button {
+		min-height: 2.75rem;
+		padding: 0.4rem 1.1rem;
+		border: 0;
+		border-radius: var(--radius);
+		background: rgb(27 20 42 / 0.82);
+		font-weight: 700;
+		cursor: pointer;
+	}
+
+	.tools :global(button:hover),
+	.calls button:hover {
+		background: var(--panel-soft);
+	}
+
+	.news {
+		position: absolute;
+		left: 50%;
+		bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 4.25rem);
+		width: max-content;
+		max-width: calc(100% - 2rem);
+		padding: 0.35rem 1rem;
+		translate: -50% 0;
+		border-radius: var(--radius);
+		background: rgb(27 20 42 / 0.82);
+		text-align: center;
+		pointer-events: none;
+		transition: opacity 0.5s;
+	}
+
+	.news.quiet {
+		opacity: 0;
+	}
+
+	.news .touch,
+	.news.told .mouse,
+	.news.told .touch {
+		display: none;
+	}
+
+	@media (pointer: coarse) {
+		.news:not(.told) .touch {
+			display: inline;
+		}
+
+		.news .mouse {
+			display: none;
+		}
+	}
+
+	.calls {
+		position: absolute;
+		left: 50%;
+		bottom: max(1.25rem, env(safe-area-inset-bottom));
+		display: flex;
+		gap: 0.6rem;
+		translate: -50% 0;
+	}
+
+	.calls button {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-height: 3.25rem;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+
+	/* What is still missing until it can be called again. */
+	.calls button::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: rgb(19 14 31 / 0.66);
+		transform: scaleX(var(--wait, 0));
+		transform-origin: right;
+	}
+
+	.calls button[aria-disabled='true'] {
+		cursor: default;
+	}
+
+	.calls button[aria-pressed='true'] {
+		background: var(--amber);
+		color: var(--ink);
+	}
+
+	.calls i {
+		width: 1.6rem;
+		height: 1.6rem;
+		background: var(--amber);
+		mask: url('../icons/drone.svg') center / contain no-repeat;
+	}
+
+	.calls [aria-pressed='true'] i {
+		background: var(--ink);
+	}
+
+	.calls .barrage i {
+		mask-image: url('../icons/barrage.svg');
+	}
+
+	.calls .airstrike i {
+		mask-image: url('../icons/airstrike.svg');
+	}
+
+	.end {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		align-content: center;
+		justify-items: center;
+		gap: 1.25rem;
+		padding: 2rem;
+		background: radial-gradient(closest-side, rgb(27 20 42 / 0.9), rgb(27 20 42 / 0.45));
+		text-align: center;
+	}
+
+	.end[hidden],
+	.end[data-result='won'] [data-lost],
+	.end[data-result='lost'] [data-won] {
+		display: none;
+	}
+
+	.end div {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.75rem 1.5rem;
+		margin-top: 0.5rem;
+	}
+
+	@media (max-width: 48rem) {
+		.score {
+			top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.25rem);
+			gap: 0.5rem 0.75rem;
+			width: calc(100% - 1.5rem);
+			padding-inline: 0.8rem;
+		}
+
+		.tools {
+			top: max(0.75rem, env(safe-area-inset-top));
+			right: 0.75rem;
+		}
+
+		.calls {
+			width: calc(100% - 1.5rem);
+		}
+
+		.calls button {
+			flex: 1;
+			flex-direction: column;
+			justify-content: center;
+			gap: 0.15rem;
+			min-height: 4rem;
+			padding-inline: 0.4rem;
+			font-size: 1rem;
+			line-height: 1.1;
+			white-space: normal;
+		}
+
+		.news {
+			bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 5rem);
+		}
+	}
+</style>
+
+<script>
+	import { SUPPORTS, UNITS, type Side, type SupportId } from '../world/catalog';
+	import { MINE, TICKETS, Command, type Order } from '../world/command';
+	import type { World } from '../world/live';
+	import { Marks } from '../world/marks';
+	import { world } from '../world/page';
+	import type { ModelId } from '../world/vehicle';
+
+	const page = document.documentElement;
+	const dialog = document.querySelector<HTMLDialogElement>('.command')!;
+	const find = <T extends HTMLElement>(what: string) => dialog.querySelector<T>(what)!;
+	const all = <T extends HTMLElement>(what: string, from: ParentNode = dialog) => [...from.querySelectorAll<T>(what)];
+	const field = find('.field');
+	const news = find('.news');
+	const words = find('[data-news]');
+	const end = find('.end');
+	const calls = all<HTMLButtonElement>('[data-call]');
+	const doors = all<HTMLButtonElement>('[data-take]', document);
+	const everything = [...Object.keys(UNITS), 'drone', 'f35', 'su34'] as ModelId[];
+
+	/** Pixels that a finger may slip, and still press. */
+	const SLIP = 9;
+	/** Milliseconds between two orders from a key that is held. */
+	const REPEAT = 220;
+	const TALK = 4000;
+
+	let live: World;
+	let command: Command | null = null;
+	let marks: Marks | null = null;
+	let entry: HTMLButtonElement | null = null;
+	let clock = 0;
+	let hush = 0;
+
+	const size = () => ({ width: live.stage.canvas.clientWidth, height: live.stage.canvas.clientHeight });
+
+	const say = (text: string) => {
+		words.textContent = text;
+		news.classList.add('told');
+		news.classList.remove('quiet');
+		clearTimeout(hush);
+		hush = window.setTimeout(() => news.classList.add('quiet'), TALK);
+	};
+
+	/** Text and buttons need no more than a few looks a second. */
+	const refresh = () => {
+		if (!command) return;
+		if (!page.dataset.world) return dialog.close();
+		const { battle } = live;
+		for (const side of ['nato', 'russia'] as Side[]) {
+			const { tickets } = battle.sides[side];
+			const text = find(`[data-tickets='${side}']`);
+			text.textContent = String(Math.ceil(tickets));
+			text.parentElement!.style.setProperty('--share', String(tickets / TICKETS));
+		}
+		all('[data-point]').forEach((mark, i) => (mark.dataset.owner = battle.points[i].owner ?? ''));
+		for (const button of calls) {
+			const id = button.dataset.call as SupportId;
+			button.ariaPressed = String(command.armed === id);
+			button.ariaDisabled = String(command.wait[id] > 0);
+			button.style.setProperty('--wait', String(command.wait[id] / command.full(id)));
+		}
+		if (!command.winner || !end.hidden) return;
+		end.hidden = false;
+		end.dataset.result = command.winner === MINE ? 'won' : 'lost';
+		find('[data-again]').focus();
+	};
+
+	const obey = (order: Order | null) => {
+		if (!order) return;
+		marks?.order(order);
+		live.battle.play('order', null, -6);
+		// What was explained has been understood.
+		if (order.kind === 'call' || (order.kind !== 'select' && !news.classList.contains('told'))) news.classList.add('quiet');
+		refresh();
+	};
+
+	const fight = () => {
+		const { battle, stage } = live;
+		command = new Command(battle, stage.camera);
+		marks = new Marks(find<HTMLCanvasElement>('canvas'), battle, command);
+		const [now, over] = [command, marks];
+		live.takeCamera({ pose: (delta) => now.pose(delta), drawn: (delta) => over.draw(delta) });
+		command.begin(size());
+		battle.on.notice = say;
+		battle.on.floated = (at, text, colour) => over.float(at, text, colour);
+		end.hidden = true;
+		news.classList.remove('told', 'quiet');
+		words.textContent = '';
+		field.focus();
+		refresh();
+	};
+
+	const open = async (door: HTMLButtonElement) => {
+		door.ariaBusy = 'true';
+		try {
+			await live.load(everything);
+			if (dialog.open || !page.dataset.world) return;
+			dialog.showModal();
+			entry = door;
+			page.dataset.command = '';
+			fight();
+			clock = window.setInterval(refresh, 200);
+		} catch (error) {
+			console.warn('The battle cannot begin', error);
+		} finally {
+			door.ariaBusy = null;
+		}
+	};
+
+	dialog.addEventListener('close', () => {
+		clearInterval(clock);
+		clearTimeout(hush);
+		live.battle.on.notice = live.battle.on.floated = undefined;
+		command?.end();
+		command = marks = null;
+		delete page.dataset.command;
+		live.takeCamera(null);
+		// The browser could not do this itself, because the button was out of sight until now.
+		entry?.focus({ preventScroll: true });
+	});
+
+	// --- Fingers and mouse
+
+	const down = new Map<number, { x: number; y: number }>();
+	let start: { x: number; y: number } | null = null;
+
+	field.addEventListener('pointerdown', (event) => {
+		if (event.pointerType === 'mouse' && event.button === 1) return;
+		field.setPointerCapture(event.pointerId);
+		down.set(event.pointerId, { x: event.clientX, y: event.clientY });
+		// A second finger, or the other button, only moves the camera.
+		start = down.size === 1 && event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
+	});
+
+	field.addEventListener('pointermove', ({ pointerId, clientX: x, clientY: y }) => {
+		const from = down.get(pointerId);
+		if (!from || !command) return;
+		if (start && Math.hypot(x - start.x, y - start.y) < SLIP) return;
+		start = null;
+		const other = [...down].find(([id]) => id !== pointerId)?.[1];
+		if (other) {
+			const [before, after] = [Math.hypot(from.x - other.x, from.y - other.y), Math.hypot(x - other.x, y - other.y)];
+			command.zoom(before / Math.max(after, 1));
+			const turned = Math.atan2(y - other.y, x - other.x) - Math.atan2(from.y - other.y, from.x - other.x);
+			command.turn(Math.atan2(Math.sin(turned), Math.cos(turned)), 0);
+		} else command.turn((from.x - x) * 0.005, (y - from.y) * 0.003);
+		down.set(pointerId, { x, y });
+	});
+
+	const lift = (event: PointerEvent) => {
+		if (!down.delete(event.pointerId) || event.type === 'pointercancel') return;
+		if (start) obey(command?.press(event.clientX, event.clientY) ?? null);
+		start = null;
+	};
+	field.addEventListener('pointerup', lift);
+	field.addEventListener('pointercancel', lift);
+	field.addEventListener('contextmenu', (event) => event.preventDefault());
+	field.addEventListener('wheel', (event) => {
+		event.preventDefault();
+		command?.zoom(Math.exp(Math.max(Math.min(event.deltaY, 120), -120) * 0.0022));
+	}, { passive: false });
+
+	const support = (id: SupportId, pointing: boolean) => {
+		if (!command || command.wait[id] > 0) return;
+		if (pointing) command.armed = command.armed === id ? null : id;
+		else {
+			const at = command.mark();
+			if (!at) return say('No enemy in sight');
+			if (command.call(id, at)) obey({ kind: 'call', at: at.clone() });
+		}
+		if (command.armed) say(SUPPORTS[id].name + ': choose a place');
+		refresh();
+	};
+	// Without a pointer there is no place to choose, so it goes to the nearest enemy.
+	for (const button of calls) button.addEventListener('click', ({ detail }) => support(button.dataset.call as SupportId, detail > 0));
+
+	// --- Keys
+
+	const WAYS: Record<string, [number, number]> = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+	let sent = 0;
+	dialog.addEventListener('keydown', (event) => {
+		if (!command || event.metaKey || event.ctrlKey || event.altKey) return;
+		const { code } = event;
+		const way = WAYS[code];
+		if (way) {
+			event.preventDefault();
+			if (event.timeStamp - sent < REPEAT) return;
+			sent = event.timeStamp;
+			obey(command.steer(...way));
+		} else if (code === 'Space' && event.target === field) {
+			event.preventDefault();
+			if (event.repeat) return;
+			const order = command.fire();
+			if (order) obey(order);
+			else say('No enemy in sight');
+		} else if (code === 'KeyQ' || code === 'KeyE') command.turn(code === 'KeyQ' ? -0.12 : 0.12, 0);
+		else if (/^Digit[123]$/.test(code) && !event.repeat) support(calls[Number(code.at(-1)) - 1].dataset.call as SupportId, false);
+	});
+
+	find('[data-leave]').addEventListener('click', () => dialog.close());
+	find('[data-game]').addEventListener('click', () => {
+		entry = null;
+		dialog.close();
+	});
+	find('[data-again]').addEventListener('click', () => {
+		command?.end();
+		fight();
+	});
+	window.addEventListener('resize', () => command?.resize(size()));
+
+	world.then((arrived) => {
+		live = arrived;
+		for (const door of doors) {
+			door.addEventListener('click', () => open(door));
+			// Whoever comes close to the button will likely press it.
+			door.addEventListener('pointerenter', () => live.load(everything).catch(() => {}), { once: true });
+		}
+	});
+</script>

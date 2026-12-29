@@ -25,7 +25,10 @@ import { released } from '../data/game.ts';
 		<p class="platforms">For Windows, Linux, Mac, iPhone and iPad.</p>
 		<div class="actions">
 			<a class="button" href="#download">{released ? 'Download the game' : 'Play it from source'}</a>
-			<a class="second" href="#front">Move the front line</a>
+			<div class="or">
+				<a class="second" href="#front">Move the front line</a>
+				<button class="button take" type="button" data-take>Take command</button>
+			</div>
 		</div>
 	</div>
 </header>
@@ -163,9 +166,32 @@ import { released } from '../data/game.ts';
 		margin-top: 1.5rem;
 	}
 
+	/* Both lie in the same place, and only one of them shows. */
+	.or {
+		display: grid;
+		align-items: center;
+		justify-items: start;
+	}
+
+	.or > * {
+		grid-area: 1 / 1;
+	}
+
 	.second {
 		padding-block: 0.75rem;
 		font-size: 1.2rem;
+	}
+
+	.take {
+		visibility: hidden;
+	}
+
+	:global([data-world='live']:not([data-command])) .take {
+		visibility: visible;
+	}
+
+	:global([data-world='live']) .second {
+		visibility: hidden;
 	}
 
 	@media (max-width: 48rem) {

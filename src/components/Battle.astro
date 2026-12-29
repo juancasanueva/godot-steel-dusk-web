@@ -10,6 +10,7 @@ import boerde from '../assets/boerde.jpg';
 		<figure class="wide">
 			<Picture src={berlin} alt="A battle in Berlin at dusk: tanks close in on a ringed control point in front of the red town hall, with tickets, supplies and vehicles to buy around the edge of the screen" formats={['avif', 'webp']} widths={[640, 1024, 1600]} sizes="(max-width: 88rem) 92vw, 88rem" />
 			<figcaption>Berlin, fighting for the Rotes Rathaus</figcaption>
+			<button class="button take" type="button" data-take>Take command</button>
 		</figure>
 
 		<div class="rules">
@@ -69,16 +70,26 @@ import boerde from '../assets/boerde.jpg';
 		align-items: end;
 	}
 
-	@media (max-width: 48rem) {
-		.rules,
-		.pair {
-			grid-template-columns: minmax(0, 1fr);
-		}
+	/* The first picture makes room for the battle itself. */
+	:global([data-world='live']) .wide > :not(.take) {
+		opacity: 0;
+		visibility: hidden;
 	}
 
-	/* The first picture makes room for the battle itself. */
-	:global([data-world='live']) .wide {
-		opacity: 0;
+	.wide {
+		position: relative;
+	}
+
+	.take {
+		position: absolute;
+		left: 50%;
+		bottom: 2.5rem;
+		translate: -50% 0;
+		visibility: hidden;
+	}
+
+	:global([data-world='live']:not([data-command])) .take {
+		visibility: visible;
 	}
 
 	:global([data-world='live']) .rules {
@@ -99,5 +110,16 @@ import boerde from '../assets/boerde.jpg';
 		border-radius: 0.05rem;
 		background: rgb(27 20 42 / 0.85);
 		box-shadow: 0 0 0 0.35rem rgb(27 20 42 / 0.85);
+	}
+
+	@media (max-width: 48rem) {
+		.take {
+			bottom: 0.5rem;
+		}
+
+		.rules,
+		.pair {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 </style>
