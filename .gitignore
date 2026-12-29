@@ -1,0 +1,12 @@
+# output and caches
+dist/
+.astro/
+node_modules/
+
+# secrets, logs and local tools
+.env*
+*.log
+.DS_Store
+._*
+.atl/
+.vercel
