@@ -14,9 +14,9 @@ Reads: `scripts/build-world.mjs` (packs game data into `public/world`), `src/wor
 - [x] T2 (S2, inline) Live renderer: world, light, weather, shadows, bloom (port of the game shaders)
 - [x] T3 (S2, inline) Vehicles, shots, explosions and collapsing buildings
 - [x] T4 (S1, S2, worker, finished inline) Live world behind the page, scroll film with camera shots tied to the sections, 3D title in the skyline, fallback gate, pause when hidden
-- [ ] T5 (S2, inline) Take command: tap to drive and fire; weather and vehicle sections run live
-- [ ] T6 (S1, inline) Sound, adaptive quality, keyboard, context loss
-- [ ] T7 (S1, S2, inline) Check in Chrome at desktop and phone sizes, run check, tests and build
+- [x] T5 (S2, inline) Take command: tap to drive and fire; weather and vehicle sections run live
+- [x] T6 (S1, inline) Sound, adaptive quality, keyboard, context loss
+- [x] T7 (S1, S2, inline) Check in Chrome at desktop and phone sizes, run check, tests and build
 
 Commits: work units on `feat/live-world`; each task's commit is in the Log. Push, pull request and merge stay with the user.
 
@@ -34,6 +34,9 @@ Commits: work units on `feat/live-world`; each task's commit is in the Log. Push
   6. Campaign, controls: the camera climbs away over the burning city by night.
   7. Download: back to the letters, from behind, against the last light.
 - Text over the world keeps a contrast of at least 4.5 to 1, by a scrim in the page's own colours.
+- Take command: `src/world/command.ts` holds the platoon, the camera and the orders, `src/components/Command.astro` the dialog, `src/world/marks.ts` what is written over the battle. Its code is only loaded when a live world exists.
+- Sound: silent until the visitor asks, on in a battle unless the visitor turned it off (`src/world/sound.ts`).
+- Slow machines: `src/world/pace.ts` lowers the number of pixels, gives them back where that does not help, and falls back to the still page below 20 pictures a second.
 
 ## Log
 
@@ -50,3 +53,8 @@ Commits: work units on `feat/live-world`; each task's commit is in the Log. Push
 - L11: commits on `feat/live-world`: first site 251d30a, 4405b8e, 60e59c3; T1 1d3f040; T2 f694882; T3 1f74e8d, b03821b, 322c24a. Each of the eight was checked out alone in a scratch clone: `astro check` 0 errors and 0 warnings, tests pass (from 4405b8e on), build passes.
 - L12: "continue with the implementation" (2026-12-29, new session; the earlier one, whose worker wrote most of T4, had been closed). The rest goes inline: one writer, no parallel units.
 - L13: T4 evidence: 25 tests. In Chromium on Metal: every section looked at in 1440x900 and 390x844; section positions equal to the still page at both sizes; no world without WebGL 2, with reduced motion, data saving or a failed load; still page back after a lost context; 0 frames drawn in a hidden tab and under a part that fills the window; frame time 16.7 ms median and 17.2 ms at the 95th percentile at 1440x900 and two pixels to the point. Found on the way: caption padding had moved the page by 13 px, and the pause missed by a fraction of a pixel.
+- L14: T4 commits 8dbbc5a, ccd8e17, 5da28cd, 3dfdf13. T5 commits a207998, 6d7bc48, 6321610, 6774423. T6 commits cc0bf09, 3540e9f. T7 commits 15381ba, 8742b1e and "frame the live city for tablets". Each one up to 8742b1e was cloned alone: `astro check` 0 errors, tests pass.
+- L15: T5 evidence, in Chromium at 1440x900 and 390x844: a tap on an enemy makes all three attack it, arrow keys drive, key 2 calls the barrage, the end card appears and Enter begins again, Escape goes back to the same place with the focus on the button. Without the rule for `led` units the test for the commanders fails.
+- L16: T6 evidence: no audio context and no sound file before the first press; peak level 0.21 to 0.68, never clipped; suspended in a hidden tab and when turned off. Nobody has listened to it yet. Imitated slow machines: 34 ms of work for pixels goes from 1440 to 921 pixels wide, a fixed 30 ms keeps all pixels, 180 ms ends on the still page.
+- L17: T7 evidence, on the built site: 47 tests, `astro check` 0 errors; same layout with and without the world at 390, 820 and 1440 pixels; 0 world files on a page with reduced motion; 13.9 ms median and at most 14.9 ms at the 95th percentile for a picture (72 Hz screen, two pixels to the point), also in a battle. 155 texts measured over the world at two sizes: all have enough contrast except two names on the phone's map where the white front line runs behind them, as on the still page. Found on the way: the battle's code was loaded by still pages; an upright iPad had text over the letters, figures over the tanks and the sound button over the score; a sideways iPad cut off the last letter.
+- L18: not tried: a real phone or iPad, Safari, Firefox, a slow graphics card. The native review tool says medium risk and no review due.
