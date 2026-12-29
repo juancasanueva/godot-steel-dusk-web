@@ -9,6 +9,8 @@ const TALL = 38;
 
 export class Damage {
 	readonly collapsed = new Set<number>();
+	/** While this is on, hits leave their marks but bring nothing down. */
+	spared = false;
 	private readonly health = new Map<number, number>();
 	private readonly falling = new Map<number, number>();
 	/** Buildings between the camera and the action, with the share of them that shows. */
@@ -25,13 +27,27 @@ export class Damage {
 	hit(id: number, amount: number) {
 		if (id <= 0 || id >= this.city.buildings.length || this.collapsed.has(id)) return false;
 		const full = this.full(id);
-		const left = (this.health.get(id) ?? full) - amount;
+		const left = Math.max((this.health.get(id) ?? full) - amount, this.spared ? full * 0.4 : -Infinity);
 		this.health.set(id, left);
 		this.city.hurt(id, 0, clamp(1 - left / full, 0, 1));
-		if (left > 0) return false;
+		return left <= 0 && this.topple(id);
+	}
+
+	/** Brings a building down whatever it can take. Returns false when it lies already. */
+	topple(id: number) {
+		if (this.collapsed.has(id)) return false;
+		this.health.set(id, 0);
 		this.collapsed.add(id);
 		this.falling.set(id, 0);
 		return true;
+	}
+
+	/** Puts every building back up as it was built. */
+	rebuild() {
+		for (const id of this.health.keys()) this.city.hurt(id, 0, 0);
+		this.health.clear();
+		this.collapsed.clear();
+		this.falling.clear();
 	}
 
 	tick(delta: number) {

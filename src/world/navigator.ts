@@ -81,6 +81,8 @@ export class Navigator {
 	private queue: Request[] = [];
 	private current: { request: Request; start: number; goal: number } | null = null;
 	private opened: number[] = [];
+	/** Cells that were blocked before a building fell on them. */
+	private rubble: number[] = [];
 
 	constructor(private readonly city: City) {
 		this.size = city.head.navSize;
@@ -262,6 +264,14 @@ export class Navigator {
 		else this.openNow(id);
 	}
 
+	/** Blocks the ground of fallen buildings again. Drops every search, because the grid may not change during one. */
+	rebuild() {
+		this.clear();
+		for (const cell of this.rubble) this.costs[cell] = 0;
+		this.rubble = [];
+		this.opened = [];
+	}
+
 	private openNow(id: number) {
 		const { city, size, costs } = this;
 		const { ids } = city;
@@ -282,7 +292,9 @@ export class Navigator {
 					mine ||= owner === id;
 					other ||= owner !== 0 && owner !== id;
 				}
-				if (mine && !other) costs[y * size + x] = RUBBLE;
+				if (!mine || other) continue;
+				costs[y * size + x] = RUBBLE;
+				this.rubble.push(y * size + x);
 			}
 		}
 	}

@@ -82,8 +82,7 @@ export class Battle {
 	player: Side | null = null;
 	clock = 0;
 	over = false;
-	/** Off while the film arranges its own scenes. */
-	scored = true;
+	private counted = true;
 	private readonly markers: Marker[];
 	private readonly hqs: Marker[];
 	private wrecks: Wreck[] = [];
@@ -116,9 +115,21 @@ export class Battle {
 		stage.scene.add(this.group);
 	}
 
+	/** Off while the film arranges its own scenes: no points, no commanders, and buildings only fall when they are told to. */
+	get scored() {
+		return this.counted;
+	}
+
+	set scored(on: boolean) {
+		this.counted = on;
+		this.damage.spared = !on;
+		for (const { group } of [...this.markers, ...this.hqs]) group.visible = on;
+	}
+
 	/** Starts a battle over the whole city. Sides without a player are led by a commander. */
 	begin(player: Side | null, difficulty = 1) {
 		this.clear();
+		this.rebuild();
 		this.player = player;
 		for (const side of SIDES) {
 			const force = openingForce(side);
@@ -150,6 +161,12 @@ export class Battle {
 			this.deployWait[side] = 0;
 		}
 		for (const point of this.points) this.give(point, null);
+	}
+
+	/** Puts fallen buildings back up. Only for an empty map: vehicles on the rubble would stand in a wall. */
+	rebuild() {
+		this.damage.rebuild();
+		this.navigator.rebuild();
 	}
 
 	/** Hands a point to a side at once. */
@@ -436,7 +453,15 @@ export class Battle {
 	}
 
 	damageBuilding(id: number, amount: number) {
-		if (!this.damage.hit(id, amount)) return;
+		if (this.damage.hit(id, amount)) this.fell(id);
+	}
+
+	/** Brings a building down at once, whatever it can take. */
+	topple(id: number) {
+		if (this.damage.topple(id)) this.fell(id);
+	}
+
+	private fell(id: number) {
 		const { x, z, ground, radius, top } = this.city.buildings[id];
 		const centre = new Vector3(x, ground, z);
 		this.fx.collapse(centre, radius, top);
