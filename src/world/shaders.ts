@@ -663,6 +663,7 @@ export const letter = {
 	}`,
 	fragment: /* glsl */ `${SHARED}
 	uniform float glow;
+	uniform float foot;
 	uniform vec3 paint;
 	in vec3 world;
 	in vec3 facing;
@@ -677,7 +678,7 @@ export const letter = {
 		colour = mix(colour, SNOW, white);
 		vec3 view = normalize(eye - world);
 		float rim = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 3.0);
-		float high = max(world.y - 50.0, 0.0);
+		float high = max(world.y - foot, 0.0);
 		// Floodlights at the foot, as on a monument.
 		float flood = exp(-high / 34.0) * lampPower;
 		vec3 emission = colour * LAMP_COLOUR * flood * (0.55 + 1.5 * glow) + vec3(1.0, 0.62, 0.42) * glow * 0.10 + skyLight * rim * 0.35;

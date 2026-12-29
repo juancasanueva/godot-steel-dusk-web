@@ -225,6 +225,15 @@ export class Fx {
 		for (let i = 0; i < Math.floor(count); i++) this.streaks.emit(this.stage.time, at, between(0.25, 0.5), outward(0.55, speed * between(0.4, 1)), colour);
 	}
 
+	/** Tall light of a fire that is seen from far away. */
+	blaze(at: Vector3, size: number) {
+		for (let i = 0; i < 3; i++) {
+			const from = scatter(size * 0.3).add(at);
+			from.y = at.y + size * between(0.1, 0.5);
+			this.streaks.emit(this.stage.time, from, size * between(0.6, 1.1), new Vector3(between(-1, 1), between(8, 14), between(-1, 1)), [1, between(0.3, 0.5), 0.1]);
+		}
+	}
+
 	debris(at: Vector3, count: number, speed: number, colour: Rgb, size = 0.4) {
 		for (let i = 0; i < Math.floor(count); i++) {
 			const by = between(0.8, 1.1);

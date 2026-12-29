@@ -108,7 +108,9 @@ export class Supports {
 		}
 	}
 
+	/** Marks the ground for whoever plays. In the film it would only be a line through the picture. */
 	private zone(side: Side, at: Vector3, radius: number, time: number) {
+		if (!this.battle.scored) return;
 		const ring = new Ring(this.battle.stage, 2, radius, side === this.battle.player ? COLOURS[side] : [1, 0.4, 0.25]);
 		ring.position.set(at.x, at.y + 1.2, at.z);
 		this.group.add(ring);
