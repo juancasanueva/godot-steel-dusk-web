@@ -198,4 +198,22 @@ const skies = [
 			order: -1;
 		}
 	}
+
+	:global([data-world='live']) section {
+		background: linear-gradient(90deg, rgb(27 20 42 / 0.86) 42%, transparent 78%);
+	}
+
+	/* The spread stands in for padding, which would move the page. */
+	:global([data-world='live']) figcaption {
+		width: fit-content;
+		border-radius: 0.05rem;
+		background: rgb(27 20 42 / 0.85);
+		box-shadow: 0 0 0 0.35rem rgb(27 20 42 / 0.85);
+	}
+
+	@media (max-width: 60rem) {
+		:global([data-world='live']) section {
+			background: linear-gradient(transparent 25%, rgb(27 20 42 / 0.86) 42%);
+		}
+	}
 </style>

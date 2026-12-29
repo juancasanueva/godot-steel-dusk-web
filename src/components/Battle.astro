@@ -75,4 +75,29 @@ import boerde from '../assets/boerde.jpg';
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}
+
+	/* The first picture makes room for the battle itself. */
+	:global([data-world='live']) .wide {
+		opacity: 0;
+	}
+
+	:global([data-world='live']) .rules {
+		position: relative;
+	}
+
+	:global([data-world='live']) .rules::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: -3.5rem calc(var(--edge) * -1);
+		background: linear-gradient(transparent, rgb(27 20 42 / 0.82) 3rem calc(100% - 3rem), transparent);
+	}
+
+	/* The spread stands in for padding, which would move the page. */
+	:global([data-world='live']) figcaption {
+		width: fit-content;
+		border-radius: 0.05rem;
+		background: rgb(27 20 42 / 0.85);
+		box-shadow: 0 0 0 0.35rem rgb(27 20 42 / 0.85);
+	}
 </style>

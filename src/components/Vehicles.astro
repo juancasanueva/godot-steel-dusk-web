@@ -245,4 +245,12 @@ const supports = [
 			text-align: left;
 		}
 	}
+
+	:global([data-world='live']) section {
+		background: linear-gradient(transparent 8rem, rgb(27 20 42 / 0.82) 32rem);
+	}
+
+	:global([data-world='live']) .intro > * {
+		text-shadow: 0 0 0.6em var(--ink), 0 0 0.2em var(--ink);
+	}
 </style>

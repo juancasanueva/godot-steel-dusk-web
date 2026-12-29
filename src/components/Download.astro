@@ -140,4 +140,32 @@ import { platforms, released, repo } from '../data/game.ts';
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}
+
+	/* Before the last light, amber is only left for what can be pressed. */
+	:global([data-world='live']) section {
+		background: linear-gradient(90deg, rgb(27 20 42 / 0.8), rgb(27 20 42 / 0.55));
+		color: var(--text);
+	}
+
+	:global([data-world='live']) section a:hover {
+		color: var(--amber);
+	}
+
+	:global([data-world='live']) code {
+		background: rgb(255 255 255 / 0.14);
+	}
+
+	:global([data-world='live']) section .button,
+	:global([data-world='live']) section .button:hover {
+		background: var(--amber);
+		color: var(--ink);
+	}
+
+	:global([data-world='live']) section :focus-visible {
+		outline-color: var(--text);
+	}
+
+	:global([data-world='live']) ul li {
+		border-color: var(--line);
+	}
 </style>

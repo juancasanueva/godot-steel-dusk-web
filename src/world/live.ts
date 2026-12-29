@@ -1,0 +1,213 @@
+// Loads the live world, draws it behind the page and stops when nobody can see it.
+import { Battle, type Models } from './battle';
+import { Cast, FIRST, LATER } from './cast';
+import { UNITS } from './catalog';
+import { Conditions } from './conditions';
+import { between, covered, follow, place, pose, skyAt, type Place, type Pose, type Span } from './film';
+import { Fx } from './fx';
+import { drift, type SkyName } from './light';
+import { load, type Pack } from './pack';
+import { SHOTS, STAND } from './shots';
+import { QUALITY, Stage } from './stage';
+import { Title, type TitleHead } from './title';
+import { isUnit, model, Vehicle, type ModelId } from './vehicle';
+
+/** Seconds that the camera takes to go to the visitor's hands and back, and that the sky takes to change. */
+const HAND_OVER = 1.6;
+const SKY_CHANGE = 0.7;
+/** Radians a second for the vehicle on show. */
+const TURN = 0.22;
+
+/** Everything the page may ask of the world. */
+export interface World {
+	readonly stage: Stage;
+	readonly battle: Battle;
+	readonly fx: Fx;
+	/** Chooses the sky of the weather section; null gives it back to the film. */
+	setSky(sky: SkyName | null): void;
+	/** Puts another vehicle on show in its section. */
+	showVehicle(id: ModelId): Promise<void>;
+	/** Hands the camera over: called once for each picture until it is given back with null. The film clears its actors away meanwhile. */
+	takeCamera(camera: ((delta: number) => Pose) | null): void;
+	/** Takes the world away for good. */
+	stop(): void;
+}
+
+interface Options {
+	/** One element for each shot, in the order of the film. */
+	sections: HTMLElement[];
+	/** Parts of the page that nothing can be seen through. */
+	solid: HTMLElement[];
+	/** Called when the first picture is on the canvas. */
+	ready(): void;
+	/** Called when the graphics card gives up. */
+	lost(): void;
+}
+
+const sideOf = (id: ModelId) => (isUnit(id) ? UNITS[id].faction : id === 'su34' ? 'russia' : 'nato');
+const breath = () => new Promise<void>((done) => setTimeout(done));
+
+export async function start(canvas: HTMLCanvasElement, { sections, solid, ready, lost }: Options): Promise<World> {
+	const small = Math.min(screen.width, screen.height) < 700;
+	const files = Promise.all([load<never>('/world/city.bin'), load<never>('/world/props.bin'), load<TitleHead>('/world/title.bin'), ...FIRST.map((id) => model(id))] as const);
+	const stage = new Stage(canvas, small ? QUALITY.middle : QUALITY.high);
+	try {
+		const [city, props, letters, ...first] = await files;
+		await stage.build(city as Pack<never>, props as Pack<never>, ['/world/light_in.avif', '/world/light_out.avif'], { x: -390, z: -170 }, breath);
+		return run(stage, letters, Object.fromEntries(FIRST.map((id, i) => [id, first[i]])) as Models, { sections, solid, ready, lost });
+	} catch (error) {
+		stage.dispose();
+		throw error;
+	}
+}
+
+function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections, solid, ready, lost }: Options): World {
+	const { canvas, camera } = stage;
+	const fx = new Fx(stage);
+	stage.scene.add(fx.group);
+	const title = new Title(stage, letters);
+	const chosen: Record<string, SkyName | undefined> = {};
+	const weather = new Conditions(skyAt(SHOTS, { at: 0, along: [] }));
+	const battle = new Battle(stage, fx, models, weather);
+	battle.scored = false;
+	const cast = new Cast(battle, fx);
+	const stop = new AbortController();
+	const { signal } = stop;
+
+	let spans: Span[] = [];
+	let now: Place | null = null;
+	// The battle reads the very sky that is drawn.
+	const { sky } = weather;
+	let hand: ((delta: number) => Pose) | null = null;
+	let held: Pose | null = null;
+	let share = 0;
+	let shake = 0;
+	let frame = 0;
+	let last = 0;
+	let drawn = 0;
+	let show: Vehicle | null = null;
+	let wanted: ModelId | null = null;
+
+	fx.shake = (at, power) => {
+		const far = camera.position.distanceTo(at);
+		shake = Math.min(shake + (power * 5) / (far + 25), 0.7);
+	};
+
+	const measure = () => {
+		const top = window.scrollY;
+		spans = sections.map((part) => {
+			const box = part.getBoundingClientRect();
+			return { top: box.top + top, height: box.height };
+		});
+		// The last shot stays to the very end of the page.
+		const end = spans[spans.length - 1];
+		end.height = document.documentElement.scrollHeight - end.top;
+		wake();
+	};
+	const fit = () => {
+		const { clientWidth, clientHeight } = canvas;
+		if (!clientWidth || !clientHeight) return;
+		stage.resize(clientWidth, clientHeight);
+		title.fit(clientWidth / clientHeight);
+		measure();
+	};
+	const seen = () => !document.hidden && canvas.clientWidth > 0 && !covered(solid.map((part) => part.getBoundingClientRect()), window.innerHeight);
+
+	const draw = (time: number) => {
+		frame = 0;
+		if (signal.aborted || !seen()) return;
+		// After a pause the world goes on where it was.
+		const delta = last ? Math.min((time - last) / 1000, 0.05) : 1 / 60;
+		last = time;
+		frame = requestAnimationFrame(draw);
+
+		const goal = place(spans, window.scrollY, window.innerHeight);
+		now = now ? follow(now, goal, delta) : goal;
+		drift(sky, skyAt(SHOTS, now, chosen), drawn ? 1 - Math.exp(-delta / SKY_CHANGE * 3) : 1);
+		if (hand) held = hand(delta);
+		share = Math.min(Math.max(share + (hand ? delta : -delta) / HAND_OVER, 0), 1);
+		const film = pose(SHOTS, now, camera.aspect);
+		const view = held && share ? between(film, held, share * share * (3 - 2 * share)) : film;
+		shake = Math.max(shake - delta * 1.4, 0);
+		const tremble = () => (Math.random() - 0.5) * shake * shake * 0.03;
+		camera.position.set(view.x, Math.max(view.y, stage.city.height(view.x, view.z) + 1.5), view.z);
+		camera.rotation.set(view.pitch + tremble(), view.yaw + tremble(), 0, 'YXZ');
+		if (camera.fov !== view.fov) {
+			camera.fov = view.fov;
+			camera.updateProjectionMatrix();
+		}
+		camera.updateMatrixWorld();
+		stage.distance = view.distance;
+
+		if (!hand) cast.tick(now.at, delta);
+		if (show) {
+			// In the first shot other tanks stand in its place.
+			show.group.visible = now.at > 2;
+			show.group.rotation.y += TURN * delta;
+			show.animate(delta);
+		}
+		battle.tick(delta);
+		fx.tick(delta);
+		stage.light(sky, delta);
+		stage.draw(delta);
+		// The very first pictures still wait for shaders and shadows.
+		if (++drawn === 3) ready();
+	};
+	const wake = () => {
+		if (frame || signal.aborted || !seen()) return;
+		last = 0;
+		frame = requestAnimationFrame(draw);
+	};
+	const end = () => {
+		if (signal.aborted) return;
+		stop.abort();
+		cancelAnimationFrame(frame);
+		page.disconnect();
+		size.disconnect();
+		stage.dispose();
+	};
+
+	const page = new ResizeObserver(measure);
+	page.observe(document.body);
+	const size = new ResizeObserver(fit);
+	size.observe(canvas);
+	document.addEventListener('visibilitychange', () => (document.hidden ? (cancelAnimationFrame(frame), (frame = 0)) : wake()), { signal });
+	window.addEventListener('scroll', wake, { signal, passive: true });
+	canvas.addEventListener('webglcontextlost', () => { end(); lost(); }, { signal });
+
+	const showVehicle = async (id: ModelId) => {
+		wanted = id;
+		const shape = models[id] ?? (models[id] = await model(id));
+		if (wanted !== id || signal.aborted) return;
+		const turn = show?.group.rotation.y ?? STAND.turn;
+		show?.remove();
+		show = new Vehicle(stage, shape, sideOf(id));
+		show.group.position.copy(battle.onGround(STAND));
+		show.group.rotation.y = turn;
+	};
+
+	// The rest comes while the first shot is already on screen. Scenes simply miss what does not arrive.
+	void (async () => {
+		for (const id of ['f35', 'su34', ...LATER] as ModelId[]) {
+			try {
+				models[id] ??= await model(id);
+			} catch (error) {
+				console.warn('A vehicle is missing in the world', error);
+			}
+			if (signal.aborted) return;
+		}
+	})();
+	showVehicle(STAND.id).catch((error) => console.warn('The vehicle on show is missing', error));
+
+	fit();
+	return {
+		stage, battle, fx, showVehicle,
+		setSky: (name) => (chosen.weather = name ?? undefined),
+		takeCamera(next) {
+			if (next && !hand) battle.clear();
+			if (!next && hand) cast.reset();
+			hand = next;
+		},
+		stop: end,
+	};
+}

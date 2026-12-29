@@ -13,9 +13,9 @@ Reads: `scripts/build-world.mjs` (packs game data into `public/world`), `src/wor
 - [x] T1 (S2, inline) Build script: pack Cologne, vehicles, props, title and sounds from the game
 - [x] T2 (S2, inline) Live renderer: world, light, weather, shadows, bloom (port of the game shaders)
 - [x] T3 (S2, inline) Vehicles, shots, explosions and collapsing buildings
-- [ ] T4 (S1, S2, worker) Live world behind the page, scroll film with camera shots tied to the sections, 3D title in the skyline, fallback gate, pause when hidden
-- [ ] T5 (S2, worker) Take command: tap to drive and fire; weather and vehicle sections run live
-- [ ] T6 (S1, worker) Sound, adaptive quality, keyboard, context loss
+- [x] T4 (S1, S2, worker, finished inline) Live world behind the page, scroll film with camera shots tied to the sections, 3D title in the skyline, fallback gate, pause when hidden
+- [ ] T5 (S2, inline) Take command: tap to drive and fire; weather and vehicle sections run live
+- [ ] T6 (S1, inline) Sound, adaptive quality, keyboard, context loss
 - [ ] T7 (S1, S2, inline) Check in Chrome at desktop and phone sizes, run check, tests and build
 
 Commits: work units on `feat/live-world`; each task's commit is in the Log. Push, pull request and merge stay with the user.
@@ -47,3 +47,6 @@ Commits: work units on `feat/live-world`; each task's commit is in the Log. Push
 - L8: T3 evidence: no vehicle could be created, because `build-world.mjs` writes `turn: null` for a part that is not turned and `vehicle.ts` spread it. `astro check` had missed it because the type said it is always there; type and constructor are fixed. After that, in WebKit (the app's browser, 466x450): 220 s of battle without errors or NaN places, 0.05 ms a tick, points taken, kills, a drone shot down, airstrike, barrage, collapse; frame loop 17 ms median, 18 ms at the 95th percentile; tank, explosion and smoke looked at.
 - L9: found on the way: `Battle.begin()` does not put fallen buildings back up; `fx.tick` has to run once per drawn frame.
 - L10: "yes", to: "Do you want me to commit this in reviewable steps on a branch as I go?"
+- L11: commits on `feat/live-world`: first site 251d30a, 4405b8e, 60e59c3; T1 1d3f040; T2 f694882; T3 1f74e8d, b03821b, 322c24a. Each of the eight was checked out alone in a scratch clone: `astro check` 0 errors and 0 warnings, tests pass (from 4405b8e on), build passes.
+- L12: "continue with the implementation" (2026-12-29, new session; the earlier one, whose worker wrote most of T4, had been closed). The rest goes inline: one writer, no parallel units.
+- L13: T4 evidence: 25 tests. In Chromium on Metal: every section looked at in 1440x900 and 390x844; section positions equal to the still page at both sizes; no world without WebGL 2, with reduced motion, data saving or a failed load; still page back after a lost context; 0 frames drawn in a hidden tab and under a part that fills the window; frame time 16.7 ms median and 17.2 ms at the 95th percentile at 1440x900 and two pixels to the point. Found on the way: caption padding had moved the page by 13 px, and the pause missed by a fraction of a pixel.
