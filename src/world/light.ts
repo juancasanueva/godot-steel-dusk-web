@@ -156,6 +156,8 @@ export function lookOf(sky: Sky): Look {
 /** The game's kinds of weather, at the hour the page shows them. */
 export const SKIES = {
 	dusk: { hour: 19.3, clouds: 0.12, rain: 0, snow: 0, fog: 0, wind: 0.2, thunder: 0, wet: 0, cover: 0 },
+	/** The last light over the skyline, with every lamp on. */
+	last: { hour: 20.25, clouds: 0.12, rain: 0, snow: 0, fog: 0, wind: 0.2, thunder: 0, wet: 0, cover: 0 },
 	clear: { hour: 13, clouds: 0.12, rain: 0, snow: 0, fog: 0, wind: 0.2, thunder: 0, wet: 0, cover: 0 },
 	night: { hour: 23.5, clouds: 0.12, rain: 0, snow: 0, fog: 0, wind: 0.2, thunder: 0, wet: 0, cover: 0 },
 	storm: { hour: 20.6, clouds: 1, rain: 1, snow: 0, fog: 0.12, wind: 1, thunder: 1, wet: 1, cover: 0 },
