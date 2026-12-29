@@ -70,7 +70,7 @@ export class Commander {
 		const load = battle.points.map(() => 0);
 		for (const unit of missions.keys()) if (!unit.alive) missions.delete(unit);
 		for (const unit of battle.units) {
-			if (unit.side !== side) continue;
+			if (unit.side !== side || unit.led) continue;
 			const share = unit.health / unit.def.health;
 			const home = battle.isFriendlyGround(unit);
 			if (level.retreat && share < (unit.airborne ? 0.45 : 0.28) && !home) {

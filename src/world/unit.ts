@@ -59,6 +59,8 @@ export class Unit {
 	queue: Task[] = [];
 	/** Whether the player's side sees this unit. */
 	spotted = true;
+	/** The visitor gives this one its orders, not the commander of its side. */
+	led = false;
 	readonly seenUntil: Record<Side, number> = { nato: 0, russia: 0 };
 	dealt = 0;
 	rank = 0;
