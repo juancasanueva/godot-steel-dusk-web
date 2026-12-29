@@ -1,0 +1,98 @@
+---
+import { Picture } from 'astro:assets';
+import campaign from '../assets/campaign.jpg';
+
+const languages = ['English', 'German', 'Spanish', 'French', 'Italian', 'Portuguese', 'Dutch', 'Polish', 'Czech', 'Turkish', 'Russian', 'Chinese', 'Japanese', 'Korean'];
+const points = [
+	['The enemy strikes back', 'After a battle it may march on a place at your front. Defend it in your next battle, or it falls.'],
+	['Veterans come along', 'Your three best surviving vehicles with a rank join the opening force of the next battle, and keep their rank for as long as they survive.'],
+	['Leave whenever you like', 'Close the game in the middle of a battle, and it waits for you, paused.'],
+	['Three enemy commanders', 'Recruit, Veteran or Ace. A better one strikes back more often.'],
+	['Skirmish', 'Every place is open. Choose side, hour, weather and commander, and your campaign stays as it is.'],
+	['Fifteen medals', 'For night battles, storms, wins without a single loss and more. Six of them come in bronze, silver and gold.'],
+];
+---
+
+<section>
+	<div class="wrap">
+		<h2>A war that remembers</h2>
+		<div class="columns">
+			<div class="left">
+			<figure>
+				<Picture src={campaign} alt="The campaign screen: a map of Germany with a glowing front line, and a panel to choose the hour, the enemy commander and to defend the Fulda Gap" formats={['avif', 'webp']} widths={[640, 1024, 1600]} sizes="(max-width: 60rem) 92vw, 52rem" />
+				<figcaption>The campaign map, with an attack on the Fulda Gap</figcaption>
+			</figure>
+			<p>
+				<b>In {languages.length} languages:</b>{' '}
+				{languages.slice(0, -1).join(', ')} and {languages.at(-1)}.
+			</p>
+			</div>
+			<dl>
+				{
+					points.map(([title, text]) => (
+						<div>
+							<dt>{title}</dt>
+							<dd>{text}</dd>
+						</div>
+					))
+				}
+			</dl>
+		</div>
+	</div>
+</section>
+
+<style>
+	section {
+		padding-top: 0;
+	}
+
+	.columns {
+		display: grid;
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		gap: 2.5rem var(--gap);
+		align-items: start;
+		margin-top: clamp(2rem, 4vw, 3.5rem);
+	}
+
+	.left {
+		display: grid;
+		gap: 1.75rem;
+	}
+
+	figure :global(img) {
+		width: 100%;
+		border-radius: var(--radius);
+	}
+
+	figcaption {
+		margin-top: 0.6rem;
+		font-size: var(--small);
+		color: var(--muted);
+	}
+
+	dl {
+		display: grid;
+		gap: 1.5rem;
+	}
+
+	dt {
+		font-weight: 700;
+		font-size: 1.3rem;
+		line-height: 1.25;
+	}
+
+	dd {
+		margin-top: 0.2rem;
+		color: var(--muted);
+	}
+
+	b {
+		font-weight: 700;
+	}
+
+	@media (max-width: 60rem) {
+		.columns {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

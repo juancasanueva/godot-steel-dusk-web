@@ -1,0 +1,248 @@
+---
+import { Picture } from 'astro:assets';
+import { pairs, type Vehicle } from '../data/game.ts';
+
+const images = import.meta.glob<{ default: ImageMetadata }>('../assets/units/*.png', { eager: true });
+const picture = (id: string) => images[`../assets/units/${id}.png`]!.default;
+const facts = (vehicle: Vehicle) => [
+	['Cost', vehicle.cost],
+	['Health', vehicle.health],
+	['Speed', vehicle.speed],
+];
+const supports = [
+	{ id: 'drone', name: 'Recon drone', cost: 60, text: 'Reveals an area for 25 seconds.' },
+	{ id: 'barrage', name: 'Artillery barrage', cost: 170, text: 'Ten heavy shells after a short delay.' },
+	{ id: 'airstrike', name: 'Air strike', cost: 260, text: 'A jet drops a line of guided bombs. Without air defence nearby it always gets through.' },
+];
+---
+
+<section id="vehicles">
+	<div class="wrap">
+		<div class="intro">
+			<h2>Seven against seven</h2>
+			<p>Your supplies grow during the battle, faster with more points in your hands. You decide what they buy.</p>
+		</div>
+
+		<ul class="pairs">
+			{
+				pairs.map(({ role, note, blue, red }) => (
+					<li>
+						<div class="role">
+							<h3>{role}</h3>
+							<p>{note}</p>
+						</div>
+						{[blue, red].map((vehicle, i) => (
+							<div class:list={['vehicle', i === 0 ? 'blue' : 'red']}>
+								<Picture src={picture(vehicle.id)} alt="" formats={['webp']} widths={[240, 384]} sizes="(max-width: 48rem) 42vw, 17rem" />
+								<div>
+									<h4>{vehicle.name}</h4>
+									<dl>
+										{facts(vehicle).map(([label, value]) => (
+											<div>
+												<dt>{label}</dt>
+												<dd>{value}</dd>
+											</div>
+										))}
+									</dl>
+								</div>
+							</div>
+						))}
+					</li>
+				))
+			}
+		</ul>
+
+		<h3 class="call">And what you call from outside</h3>
+		<ul class="supports">
+			{
+				supports.map(({ id, name, cost, text }) => (
+					<li class={id}>
+						<i aria-hidden="true" />
+						<div>
+							<h4>
+								{name}, {cost} supplies
+							</h4>
+							<p>{text}</p>
+						</div>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</section>
+
+<style>
+	.intro {
+		display: grid;
+		gap: 1.25rem;
+		margin-bottom: clamp(2rem, 5vw, 4rem);
+	}
+
+	.pairs > li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(12rem, 17rem) minmax(0, 1fr);
+		grid-template-areas: 'blue role red';
+		gap: 1rem clamp(1rem, 3vw, 3rem);
+		align-items: center;
+		padding-block: clamp(1rem, 2vw, 1.75rem);
+		border-top: 1px solid var(--line);
+	}
+
+	.role {
+		grid-area: role;
+		text-align: center;
+	}
+
+	.role p {
+		margin-top: 0.4rem;
+		font-size: 1.05rem;
+		line-height: 1.4;
+		color: var(--muted);
+	}
+
+	.vehicle {
+		display: flex;
+		align-items: center;
+		gap: clamp(0.5rem, 2vw, 2rem);
+	}
+
+	.vehicle > :global(picture) {
+		flex: 0 1 17rem;
+	}
+
+	.blue {
+		grid-area: blue;
+		flex-direction: row-reverse;
+		text-align: right;
+	}
+
+	.red {
+		grid-area: red;
+	}
+
+	/* Both sides look at each other. */
+	.red :global(img) {
+		transform: scaleX(-1);
+	}
+
+	h4 {
+		font-size: 1.3rem;
+		font-weight: 700;
+		line-height: 1.15;
+	}
+
+	.vehicle.blue h4 {
+		color: var(--blue);
+	}
+
+	.vehicle.red h4 {
+		color: #ff7b71;
+	}
+
+	dl {
+		margin-top: 0.4rem;
+		font-size: var(--small);
+		line-height: 1.35;
+	}
+
+	dl div {
+		display: grid;
+		grid-template-columns: 3.4rem 3rem;
+		gap: 0.5rem;
+		width: fit-content;
+	}
+
+	.blue dl div {
+		margin-left: auto;
+	}
+
+	dt {
+		color: var(--muted);
+	}
+
+	dd {
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.vehicle dt,
+	.vehicle dd {
+		text-align: left;
+	}
+
+	.blue dd {
+		text-align: right;
+	}
+
+	.call {
+		margin-top: clamp(3rem, 6vw, 5rem);
+	}
+
+	.supports {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+		gap: 1.5rem var(--gap);
+		margin-top: 1.5rem;
+	}
+
+	.supports li {
+		display: grid;
+		grid-template-columns: 2.5rem 1fr;
+		gap: 1rem;
+	}
+
+	.supports p {
+		margin-top: 0.25rem;
+		line-height: 1.4;
+		color: var(--muted);
+	}
+
+	.supports i {
+		width: 2.5rem;
+		height: 2.5rem;
+		background: var(--amber);
+		mask: url('../icons/drone.svg') center / contain no-repeat;
+	}
+
+	.supports .barrage i {
+		mask-image: url('../icons/barrage.svg');
+	}
+
+	.supports .airstrike i {
+		mask-image: url('../icons/airstrike.svg');
+	}
+
+	@media (max-width: 68rem) {
+		.pairs > li {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			grid-template-areas: 'role role' 'blue red';
+			align-items: start;
+			padding-block: 1.75rem;
+		}
+
+		.role {
+			text-align: left;
+		}
+
+		.vehicle,
+		.blue {
+			flex-direction: column;
+			align-items: flex-start;
+			text-align: left;
+		}
+
+		.vehicle > :global(picture) {
+			flex: none;
+			width: 100%;
+			max-width: 15rem;
+		}
+
+		.blue dl div {
+			margin-left: 0;
+		}
+
+		.blue dd {
+			text-align: left;
+		}
+	}
+</style>

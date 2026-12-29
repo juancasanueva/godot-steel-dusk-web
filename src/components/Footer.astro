@@ -1,0 +1,47 @@
+---
+import { credits, repo } from '../data/game.ts';
+---
+
+<footer>
+	<div class="wrap">
+		<p>Steel Dusk is a game by Juan Casanueva. <a href={repo}>Source on GitHub</a></p>
+		<h2>Credits</h2>
+		<dl>
+			{
+				credits.map(({ title, text, link }) => (
+					<div>
+						<dt>{title}</dt>
+						<dd>
+							<a href={link}>{text}</a>
+						</dd>
+					</div>
+				))
+			}
+		</dl>
+	</div>
+</footer>
+
+<style>
+	footer {
+		padding: clamp(3rem, 6vw, 5rem) var(--edge);
+		background: var(--ink-deep);
+		font-size: var(--small);
+	}
+
+	h2 {
+		margin-top: 2.5rem;
+		font-size: 1.2rem;
+		letter-spacing: 0;
+	}
+
+	dl {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+		gap: 1rem var(--gap);
+		margin-top: 1rem;
+	}
+
+	dt {
+		color: var(--muted);
+	}
+</style>

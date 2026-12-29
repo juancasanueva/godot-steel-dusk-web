@@ -1,0 +1,201 @@
+---
+import { Picture } from 'astro:assets';
+import clear from '../assets/weather/clear.jpg';
+import night from '../assets/weather/night.jpg';
+import snow from '../assets/weather/snow.jpg';
+import fog from '../assets/weather/fog.jpg';
+
+const skies = [
+	{ id: 'clear', name: 'Noon', image: clear, text: 'Clear sky. Nothing hides you, and nothing hides them.', alt: 'The red roofs of Rothenburg in full daylight' },
+	{ id: 'night', name: 'Night and rain', image: night, text: 'Sight is short, but a vehicle under a street lamp is still seen from afar. Wet ground slows everything off the road.', alt: 'The same roofs at night, with lit windows and street lamps' },
+	{ id: 'snow', name: 'Snow', image: snow, text: 'Deep snow off the road slows vehicles down, those on wheels most of all.', alt: 'The same roofs under snow' },
+	{ id: 'fog', name: 'Fog', image: fog, text: 'Sight is at its worst. Every shot still gives a position away, and radar sees aircraft through it.', alt: 'The same roofs fading into thick fog' },
+];
+---
+
+<section id="weather">
+	<div class="wrap">
+		<div class="text">
+			<h2>One town, four skies</h2>
+			<p>
+				You choose the hour of an attack: dawn, day, dusk or night, each with its own forecast. Hour and weather go on changing during the
+				battle, and they are the same for both sides.
+			</p>
+			<fieldset>
+				<legend class="hidden">Rothenburg by weather</legend>
+				{
+					skies.map(({ id, name, text }, i) => (
+						<label class={id}>
+							<input type="radio" name="sky" value={id} checked={i === 0} />
+							<i aria-hidden="true" />
+							<span>
+								<b>{name}</b>
+								<span class="effect">{text}</span>
+							</span>
+						</label>
+					))
+				}
+			</fieldset>
+		</div>
+
+		<figure>
+			<div class="stage">
+				{
+					skies.map(({ id, image, alt }) => (
+						<div class:list={['sky', id]}>
+							<Picture src={image} alt={alt} formats={['avif', 'webp']} widths={[480, 800]} sizes="(max-width: 60rem) 92vw, 50rem" />
+						</div>
+					))
+				}
+			</div>
+			<figcaption>Rothenburg, from the same spot</figcaption>
+		</figure>
+	</div>
+</section>
+
+<style>
+	section {
+		background: var(--panel);
+	}
+
+	.wrap {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: 2.5rem var(--gap);
+		align-items: center;
+	}
+
+	fieldset {
+		display: grid;
+		gap: 0.25rem;
+		margin: 1.75rem 0 0 -0.9rem;
+		padding: 0;
+		border: 0;
+	}
+
+	.text > p {
+		margin-top: 1.25rem;
+	}
+
+	label {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1.75rem 1fr;
+		gap: 0.9rem;
+		padding: 0.7rem 0.9rem;
+		border-radius: var(--radius);
+		cursor: pointer;
+		transition: background-color 0.25s;
+	}
+
+	label:hover {
+		background: rgb(255 255 255 / 0.05);
+	}
+
+	label:has(:checked) {
+		background: var(--panel-soft);
+	}
+
+	label:has(:focus-visible) {
+		outline: 3px solid var(--text);
+		outline-offset: 2px;
+	}
+
+	input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	label i {
+		width: 1.75rem;
+		height: 1.75rem;
+		background: var(--muted);
+		mask: url('../icons/weather_clear.svg') center / contain no-repeat;
+	}
+
+	label.night i {
+		mask-image: url('../icons/weather_night.svg');
+	}
+
+	label.snow i {
+		mask-image: url('../icons/weather_snow.svg');
+	}
+
+	label.fog i {
+		mask-image: url('../icons/weather_fog.svg');
+	}
+
+	label:has(:checked) i {
+		background: var(--amber);
+	}
+
+	b {
+		font-weight: 700;
+	}
+
+	.effect {
+		display: none;
+		line-height: 1.4;
+		color: var(--muted);
+	}
+
+	label:has(:checked) .effect {
+		display: block;
+	}
+
+	/* Room for the longest text, so the page does not jump when the sky changes. */
+	fieldset {
+		min-height: 20rem;
+		align-content: start;
+	}
+
+	.stage {
+		display: grid;
+		overflow: hidden;
+		border-radius: var(--radius);
+	}
+
+	.sky {
+		grid-area: 1 / 1;
+		opacity: 0;
+		visibility: hidden;
+		transition: opacity 0.7s, visibility 0.7s;
+	}
+
+	.sky :global(img) {
+		width: 100%;
+	}
+
+	.wrap:has([value='clear']:checked) .sky.clear,
+	.wrap:has([value='night']:checked) .sky.night,
+	.wrap:has([value='snow']:checked) .sky.snow,
+	.wrap:has([value='fog']:checked) .sky.fog {
+		opacity: 1;
+		visibility: visible;
+	}
+
+	figcaption {
+		margin-top: 0.6rem;
+		font-size: var(--small);
+		color: var(--muted);
+	}
+
+	@media (max-width: 60rem) {
+		.wrap {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		fieldset {
+			margin-inline: 0;
+		}
+
+		/* The picture stays in view while the sky below it is chosen. */
+		figure {
+			order: -1;
+		}
+	}
+</style>

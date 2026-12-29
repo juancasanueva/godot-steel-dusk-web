@@ -1,0 +1,78 @@
+---
+import { Picture } from 'astro:assets';
+import berlin from '../assets/berlin.jpg';
+import cologne from '../assets/cologne.jpg';
+import boerde from '../assets/boerde.jpg';
+---
+
+<section>
+	<div class="wrap">
+		<figure class="wide">
+			<Picture src={berlin} alt="A battle in Berlin at dusk: tanks close in on a ringed control point in front of the red town hall, with tickets, supplies and vehicles to buy around the edge of the screen" formats={['avif', 'webp']} widths={[640, 1024, 1600]} sizes="(max-width: 88rem) 92vw, 88rem" />
+			<figcaption>Berlin, fighting for the Rotes Rathaus</figcaption>
+		</figure>
+
+		<div class="rules">
+			<h2>Hold the points, break their tickets</h2>
+			<div>
+				<p>
+					Five control points lie on every battlefield. Each one you hold more than the enemy costs them tickets, and so does every
+					vehicle you destroy. The side that runs out loses.
+				</p>
+				<p>
+					Armour is thin at the side and the rear, so a cheap vehicle in the right street can stop a heavy tank. Streets, rivers and
+					cathedrals stand where they stand in Germany, because the maps are built from OpenStreetMap.
+				</p>
+			</div>
+		</div>
+
+		<div class="pair">
+			<figure>
+				<Picture src={cologne} alt="Tanks fight over a control point beside the dark towers of Cologne cathedral" formats={['avif', 'webp']} widths={[480, 800, 1200]} sizes="(max-width: 48rem) 92vw, 50rem" />
+				<figcaption>Cologne, in front of the cathedral</figcaption>
+			</figure>
+			<figure>
+				<Picture src={boerde} alt="An explosion on a yellow field next to a control point below a wind turbine" formats={['avif', 'webp']} widths={[480, 800, 1200]} sizes="(max-width: 48rem) 92vw, 36rem" />
+				<figcaption>Magdeburg Börde, open fields and a wind farm</figcaption>
+			</figure>
+		</div>
+	</div>
+</section>
+
+<style>
+	figure :global(img) {
+		width: 100%;
+		border-radius: var(--radius);
+	}
+
+	figcaption {
+		margin-top: 0.6rem;
+		font-size: var(--small);
+		color: var(--muted);
+	}
+
+	.rules {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1.5rem var(--gap);
+		margin-block: clamp(2.5rem, 6vw, 5rem) clamp(3rem, 8vw, 7rem);
+	}
+
+	.rules p + p {
+		margin-top: 1em;
+	}
+
+	.pair {
+		display: grid;
+		grid-template-columns: 7fr 5fr;
+		gap: 2rem clamp(1rem, 2.5vw, 2.5rem);
+		align-items: end;
+	}
+
+	@media (max-width: 48rem) {
+		.rules,
+		.pair {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
