@@ -1,22 +1,33 @@
 // Loads the live world, draws it behind the page and stops when nobody can see it.
 import { Battle, type Models } from './battle';
 import { Cast, FIRST, LATER } from './cast';
-import { UNITS } from './catalog';
+import type { UnitId } from './catalog';
 import { Conditions } from './conditions';
 import { between, covered, follow, place, pose, skyAt, type Place, type Pose, type Span } from './film';
 import { Fx } from './fx';
-import { drift, type SkyName } from './light';
+import { drift, SKIES, type SkyName } from './light';
 import { load, type Pack } from './pack';
-import { SHOTS, STAND } from './shots';
+import { SHOTS } from './shots';
+import { Show } from './show';
 import { QUALITY, Stage } from './stage';
 import { Title, type TitleHead } from './title';
-import { isUnit, model, Vehicle, type ModelId } from './vehicle';
+import { model, type ModelId } from './vehicle';
 
 /** Seconds that the camera takes to go to the visitor's hands and back, and that the sky takes to change. */
 const HAND_OVER = 1.6;
 const SKY_CHANGE = 0.7;
-/** Radians a second for the vehicle on show. */
-const TURN = 0.22;
+/** The place of the vehicles in the film. */
+const SHOW = SHOTS.findIndex(({ id }) => id === 'vehicles');
+/** Seconds between two flashes of a thunderstorm. */
+const CALM = [2.5, 8];
+
+/** Whoever moves the camera instead of the film. */
+export interface Hand {
+	/** Called before each picture. */
+	pose(delta: number): Pose;
+	/** Called after each picture, with the camera where it was drawn from. */
+	drawn?(delta: number): void;
+}
 
 /** Everything the page may ask of the world. */
 export interface World {
@@ -25,10 +36,12 @@ export interface World {
 	readonly fx: Fx;
 	/** Chooses the sky of the weather section; null gives it back to the film. */
 	setSky(sky: SkyName | null): void;
-	/** Puts another vehicle on show in its section. */
-	showVehicle(id: ModelId): Promise<void>;
-	/** Hands the camera over: called once for each picture until it is given back with null. The film clears its actors away meanwhile. */
-	takeCamera(camera: ((delta: number) => Pose) | null): void;
+	/** Puts two other vehicles on show in their section. */
+	showPair(blue: UnitId, red: UnitId): Promise<void>;
+	/** Brings models that the film itself does not need. */
+	load(ids: ModelId[]): Promise<void>;
+	/** Hands the camera over until it is given back with null. The film clears its actors away meanwhile. */
+	takeCamera(hand: Hand | null, sky?: SkyName): void;
 	/** Takes the world away for good. */
 	stop(): void;
 }
@@ -44,7 +57,6 @@ interface Options {
 	lost(): void;
 }
 
-const sideOf = (id: ModelId) => (isUnit(id) ? UNITS[id].faction : id === 'su34' ? 'russia' : 'nato');
 const breath = () => new Promise<void>((done) => setTimeout(done));
 
 export async function start(canvas: HTMLCanvasElement, { sections, solid, ready, lost }: Options): Promise<World> {
@@ -78,15 +90,17 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 	let now: Place | null = null;
 	// The battle reads the very sky that is drawn.
 	const { sky } = weather;
-	let hand: ((delta: number) => Pose) | null = null;
+	let hand: Hand | null = null;
+	let handSky: SkyName = 'dusk';
 	let held: Pose | null = null;
 	let share = 0;
 	let shake = 0;
 	let frame = 0;
 	let last = 0;
 	let drawn = 0;
-	let show: Vehicle | null = null;
-	let wanted: ModelId | null = null;
+	let flash = CALM[0];
+	let wanted = '';
+	const show = new Show(stage);
 
 	fx.shake = (at, power) => {
 		const far = camera.position.distanceTo(at);
@@ -109,6 +123,7 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 		if (!clientWidth || !clientHeight) return;
 		stage.resize(clientWidth, clientHeight);
 		title.fit(clientWidth / clientHeight);
+		show.fit(clientWidth / clientHeight);
 		measure();
 	};
 	const seen = () => !document.hidden && canvas.clientWidth > 0 && !covered(solid.map((part) => part.getBoundingClientRect()), window.innerHeight);
@@ -123,8 +138,8 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 
 		const goal = place(spans, window.scrollY, window.innerHeight);
 		now = now ? follow(now, goal, delta) : goal;
-		drift(sky, skyAt(SHOTS, now, chosen), drawn ? 1 - Math.exp(-delta / SKY_CHANGE * 3) : 1);
-		if (hand) held = hand(delta);
+		drift(sky, hand ? SKIES[handSky] : skyAt(SHOTS, now, chosen), drawn ? 1 - Math.exp(-delta / SKY_CHANGE * 3) : 1);
+		if (hand) held = hand.pose(delta);
 		share = Math.min(Math.max(share + (hand ? delta : -delta) / HAND_OVER, 0), 1);
 		const film = pose(SHOTS, now, camera.aspect);
 		const view = held && share ? between(film, held, share * share * (3 - 2 * share)) : film;
@@ -140,16 +155,18 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 		stage.distance = view.distance;
 
 		if (!hand) cast.tick(now.at, delta);
-		if (show) {
-			// In the first shot other tanks stand in its place.
-			show.group.visible = now.at > 2;
-			show.group.rotation.y += TURN * delta;
-			show.animate(delta);
+		// In the first shot other tanks stand in their place.
+		show.tick(delta, !hand && Math.abs(now.at - SHOW) < 0.7);
+		if (sky.thunder > 0.5 && (flash -= delta) < 0) {
+			flash = CALM[0] + Math.random() * (CALM[1] - CALM[0]);
+			stage.bolt = 1;
+			battle.play('thunder', null);
 		}
 		battle.tick(delta);
 		fx.tick(delta);
 		stage.light(sky, delta);
 		stage.draw(delta);
+		hand?.drawn?.(delta);
 		// The very first pictures still wait for shaders and shadows.
 		if (++drawn === 3) ready();
 	};
@@ -175,35 +192,37 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 	window.addEventListener('scroll', wake, { signal, passive: true });
 	canvas.addEventListener('webglcontextlost', () => { end(); lost(); }, { signal });
 
-	const showVehicle = async (id: ModelId) => {
-		wanted = id;
-		const shape = models[id] ?? (models[id] = await model(id));
-		if (wanted !== id || signal.aborted) return;
-		const turn = show?.group.rotation.y ?? STAND.turn;
-		show?.remove();
-		show = new Vehicle(stage, shape, sideOf(id));
-		show.group.position.copy(battle.onGround(STAND));
-		show.group.rotation.y = turn;
+	// Guns follow a mouse. A finger has better things to do.
+	window.addEventListener('pointermove', ({ pointerType, clientX, clientY }) => {
+		show.pointer = pointerType === 'mouse' ? { x: (clientX / window.innerWidth) * 2 - 1, y: 1 - (clientY / window.innerHeight) * 2 } : null;
+	}, { signal, passive: true });
+
+	const load = async (ids: ModelId[]) => {
+		await Promise.all(ids.map(async (id) => (models[id] ??= await model(id))));
+	};
+	const showPair = async (blue: UnitId, red: UnitId) => {
+		wanted = blue + red;
+		await load([blue, red]);
+		if (wanted === blue + red && !signal.aborted) show.set(models[blue], models[red]);
 	};
 
 	// The rest comes while the first shot is already on screen. Scenes simply miss what does not arrive.
 	void (async () => {
 		for (const id of ['f35', 'su34', ...LATER] as ModelId[]) {
 			try {
-				models[id] ??= await model(id);
+				await load([id]);
 			} catch (error) {
 				console.warn('A vehicle is missing in the world', error);
 			}
 			if (signal.aborted) return;
 		}
 	})();
-	showVehicle(STAND.id).catch((error) => console.warn('The vehicle on show is missing', error));
-
 	fit();
 	return {
-		stage, battle, fx, showVehicle,
+		stage, battle, fx, load, showPair,
 		setSky: (name) => (chosen.weather = name ?? undefined),
-		takeCamera(next) {
+		takeCamera(next, sky = 'dusk') {
+			handSky = sky;
 			if (next && !hand) battle.clear();
 			if (!next && hand) cast.reset();
 			hand = next;

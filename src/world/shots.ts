@@ -1,9 +1,5 @@
 // The shots of the film, one for each section of the page, in its order.
 import { compose, type Shot } from './film';
-import type { ModelId } from './vehicle';
-
-/** Where the vehicle on show stands: the east bank, across the river from the letters. */
-export const STAND: { id: ModelId; x: number; z: number; turn: number } = { id: 'leopard2a7', x: 622, z: -134, turn: 0.9 };
 
 export const SHOTS: Shot[] = [
 	{
@@ -34,13 +30,14 @@ export const SHOTS: Shot[] = [
 		id: 'weather',
 		sky: 'clear',
 		wide: [compose([440, 44, 360], [-390, 56, 300], 44), compose([400, 40, 300], [-390, 60, 230], 44)],
-		tall: [compose([540, 90, 420], [-260, 10, -120], 60), compose([470, 100, 300], [-300, 20, -120], 60)],
+		tall: [compose([570, 40, 190], [-120, -38, -112], 41), compose([540, 46, 90], [-120, -34, -116], 41)],
 	},
 	{
 		id: 'vehicles',
 		sky: 'last',
-		wide: [compose([651, 6.5, -128], [560, 14, -122], 42), compose([651, 8.5, -127], [612, -7, -121], 42), compose([651, 8.5, -127], [612, -7, -121], 42)],
-		tall: [compose([662, 10, -22], [600, 2, -20], 56), compose([662, 14, -40], [600, 4, -14], 56)],
+		// Straight across the river, so that the pair stands to the left and right of the cathedral.
+		wide: [compose([654, 9.5, -127.5], [610, 7.5, -127.5], 42)],
+		tall: [compose([686, 20, -120], [600, 11, -120], 45)],
 	},
 	{
 		id: 'campaign',

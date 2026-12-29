@@ -203,12 +203,10 @@ const skies = [
 		background: linear-gradient(90deg, rgb(27 20 42 / 0.86) 42%, transparent 78%);
 	}
 
-	/* The spread stands in for padding, which would move the page. */
-	:global([data-world='live']) figcaption {
-		width: fit-content;
-		border-radius: 0.05rem;
-		background: rgb(27 20 42 / 0.85);
-		box-shadow: 0 0 0 0.35rem rgb(27 20 42 / 0.85);
+	/* The city itself has the chosen sky then. */
+	:global([data-world='live']) figure {
+		opacity: 0;
+		visibility: hidden;
 	}
 
 	@media (max-width: 60rem) {
@@ -217,3 +215,18 @@ const skies = [
 		}
 	}
 </style>
+
+<script>
+	import type { SkyName } from '../world/light';
+	import { world } from '../world/page';
+
+	const LIVE: Record<string, SkyName> = { clear: 'clear', night: 'rain', snow: 'snow', fog: 'fog' };
+	const choices = [...document.querySelectorAll<HTMLInputElement>("[name='sky']")];
+
+	world.then(({ setSky }) => {
+		const choose = () => setSky(LIVE[choices.find(({ checked }) => checked)?.value ?? 'clear']);
+		for (const choice of choices) choice.addEventListener('change', choose);
+		// A browser may have kept the choice of an earlier visit.
+		choose();
+	});
+</script>

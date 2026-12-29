@@ -17,24 +17,23 @@ const supports = [
 ---
 
 <section id="vehicles">
-	<div class="wrap">
+	<div class="garage">
 		<div class="intro">
 			<h2>Seven against seven</h2>
 			<p>Your supplies grow during the battle, faster with more points in your hands. You decide what they buy.</p>
 		</div>
 
-		<ul class="pairs">
+		<div class="pairs">
 			{
 				pairs.map(({ role, note, blue, red }) => (
-					<li>
-						<div class="role">
-							<h3>{role}</h3>
-							<p>{note}</p>
-						</div>
+					<article class="pair">
+						<h3 class="hidden">{role}</h3>
 						{[blue, red].map((vehicle, i) => (
 							<div class:list={['vehicle', i === 0 ? 'blue' : 'red']}>
-								<Picture src={picture(vehicle.id)} alt="" formats={['webp']} widths={[240, 384]} sizes="(max-width: 48rem) 42vw, 17rem" />
-								<div>
+								<div class="picture">
+									<Picture src={picture(vehicle.id)} alt="" formats={['webp']} widths={[240, 384]} sizes="(max-width: 48rem) 42vw, 24rem" />
+								</div>
+								<div class="facts">
 									<h4>{vehicle.name}</h4>
 									<dl>
 										{facts(vehicle).map(([label, value]) => (
@@ -47,11 +46,26 @@ const supports = [
 								</div>
 							</div>
 						))}
-					</li>
+						<p class="note">{note}</p>
+					</article>
 				))
 			}
-		</ul>
+		</div>
 
+		<fieldset>
+			<legend class="hidden">Vehicles by role</legend>
+			{
+				pairs.map(({ role, blue, red }, i) => (
+					<label>
+						<input type="radio" name="pair" value={`${blue.id} ${red.id}`} checked={i === 2} />
+						{role}
+					</label>
+				))
+			}
+		</fieldset>
+	</div>
+
+	<div class="outside">
 		<h3 class="call">And what you call from outside</h3>
 		<ul class="supports">
 			{
@@ -72,52 +86,73 @@ const supports = [
 </section>
 
 <style>
+	section {
+		padding: 0;
+	}
+
+	.garage,
+	.outside {
+		padding-inline: max(var(--edge), (100% - 88rem) / 2);
+	}
+
+	.garage {
+		display: grid;
+		grid-template-rows: auto 1fr auto;
+		gap: 1.5rem;
+		min-height: max(100svh, 44rem);
+		padding-block: clamp(3.5rem, 6vw, 5.5rem) 2rem;
+	}
+
 	.intro {
 		display: grid;
-		gap: 1.25rem;
-		margin-bottom: clamp(2rem, 5vw, 4rem);
+		gap: 1rem;
+		align-content: start;
 	}
 
-	.pairs > li {
+	.pairs {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(12rem, 17rem) minmax(0, 1fr);
-		grid-template-areas: 'blue role red';
+	}
+
+	.pair {
+		grid-area: 1 / 1;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		grid-template-rows: 1fr auto;
 		gap: 1rem clamp(1rem, 3vw, 3rem);
-		align-items: center;
-		padding-block: clamp(1rem, 2vw, 1.75rem);
-		border-top: 1px solid var(--line);
+		visibility: hidden;
+		opacity: 0;
+		transition: opacity 0.35s, visibility 0.35s;
 	}
 
-	.role {
-		grid-area: role;
-		text-align: center;
-	}
-
-	.role p {
-		margin-top: 0.4rem;
-		font-size: 1.05rem;
-		line-height: 1.4;
-		color: var(--muted);
+	.garage:has(label:nth-of-type(1) :checked) .pair:nth-child(1),
+	.garage:has(label:nth-of-type(2) :checked) .pair:nth-child(2),
+	.garage:has(label:nth-of-type(3) :checked) .pair:nth-child(3),
+	.garage:has(label:nth-of-type(4) :checked) .pair:nth-child(4),
+	.garage:has(label:nth-of-type(5) :checked) .pair:nth-child(5),
+	.garage:has(label:nth-of-type(6) :checked) .pair:nth-child(6),
+	.garage:has(label:nth-of-type(7) :checked) .pair:nth-child(7) {
+		visibility: visible;
+		opacity: 1;
 	}
 
 	.vehicle {
-		display: flex;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
 		align-items: center;
-		gap: clamp(0.5rem, 2vw, 2rem);
+		gap: clamp(1rem, 2vw, 2rem);
 	}
 
-	.vehicle > :global(picture) {
-		flex: 0 1 17rem;
+	.vehicle.red {
+		grid-template-columns: minmax(0, 1fr) auto;
 	}
 
-	.blue {
-		grid-area: blue;
-		flex-direction: row-reverse;
-		text-align: right;
+	.blue .picture {
+		order: 1;
 	}
 
-	.red {
-		grid-area: red;
+	.picture {
+		display: grid;
+		justify-items: center;
 	}
 
 	/* Both sides look at each other. */
@@ -126,34 +161,28 @@ const supports = [
 	}
 
 	h4 {
-		font-size: 1.3rem;
+		font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.9rem);
 		font-weight: 700;
-		line-height: 1.15;
+		line-height: 1.1;
 	}
 
-	.vehicle.blue h4 {
+	.blue h4 {
 		color: var(--blue);
 	}
 
-	.vehicle.red h4 {
+	.red h4 {
 		color: #ff7b71;
 	}
 
 	dl {
-		margin-top: 0.4rem;
-		font-size: var(--small);
-		line-height: 1.35;
+		margin-top: 0.6rem;
+		line-height: 1.4;
 	}
 
 	dl div {
 		display: grid;
-		grid-template-columns: 3.4rem 3rem;
+		grid-template-columns: 4rem 3rem;
 		gap: 0.5rem;
-		width: fit-content;
-	}
-
-	.blue dl div {
-		margin-left: auto;
 	}
 
 	dt {
@@ -165,17 +194,68 @@ const supports = [
 		font-variant-numeric: tabular-nums;
 	}
 
-	.vehicle dt,
-	.vehicle dd {
-		text-align: left;
+	.note {
+		grid-column: 1 / -1;
+		justify-self: center;
+		max-width: 46ch;
+		padding: 0.4rem 1.1rem;
+		border-radius: var(--radius);
+		text-align: center;
+		text-wrap: balance;
 	}
 
-	.blue dd {
-		text-align: right;
+	fieldset {
+		display: grid;
+		grid-auto-columns: 1fr;
+		grid-auto-flow: column;
+		margin: 0;
+		padding: 0.4rem;
+		border: 0;
+		border-radius: var(--radius);
+		background: var(--panel);
 	}
 
-	.call {
-		margin-top: clamp(3rem, 6vw, 5rem);
+	label {
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-height: 3.5rem;
+		padding: 0.4rem 0.75rem;
+		border-radius: calc(var(--radius) - 0.25rem);
+		font-size: 1.05rem;
+		font-weight: 600;
+		line-height: 1.15;
+		text-align: center;
+		text-wrap: balance;
+		cursor: pointer;
+		transition: background-color 0.25s, color 0.25s;
+	}
+
+	label:hover {
+		background: rgb(255 255 255 / 0.06);
+	}
+
+	label:has(:checked) {
+		background: var(--amber);
+		color: var(--ink);
+	}
+
+	label:has(:focus-visible) {
+		outline: 3px solid var(--text);
+		outline-offset: 2px;
+	}
+
+	input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.outside {
+		padding-block: clamp(3rem, 6vw, 5rem) var(--section);
 	}
 
 	.supports {
@@ -212,45 +292,93 @@ const supports = [
 		mask-image: url('../icons/airstrike.svg');
 	}
 
-	@media (max-width: 68rem) {
-		.pairs > li {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			grid-template-areas: 'role role' 'blue red';
-			align-items: start;
-			padding-block: 1.75rem;
-		}
-
-		.role {
-			text-align: left;
-		}
-
+	@media (max-width: 60rem) {
 		.vehicle,
-		.blue {
-			flex-direction: column;
-			align-items: flex-start;
-			text-align: left;
+		.vehicle.red {
+			grid-template-columns: minmax(0, 1fr);
+			align-content: start;
+			gap: 0.75rem;
 		}
 
-		.vehicle > :global(picture) {
-			flex: none;
-			width: 100%;
-			max-width: 15rem;
+		.blue .picture {
+			order: 0;
 		}
 
-		.blue dl div {
-			margin-left: 0;
+		.picture {
+			align-items: center;
+			height: clamp(13rem, 32svh, 22rem);
 		}
 
-		.blue dd {
-			text-align: left;
+		.red .facts {
+			justify-self: end;
+		}
+
+		/* Above the vehicles, so that they stay in view while others are chosen. */
+		.garage {
+			grid-template-rows: auto auto 1fr;
+		}
+
+		fieldset {
+			order: -1;
+			display: flex;
+			flex-wrap: wrap;
+		}
+
+		.intro {
+			order: -2;
+		}
+
+		label {
+			flex: 1 0 auto;
+			min-height: 2.75rem;
 		}
 	}
 
-	:global([data-world='live']) section {
-		background: linear-gradient(transparent 8rem, rgb(27 20 42 / 0.82) 32rem);
+	/* The vehicles themselves stand on the quay then. */
+	:global([data-world='live']) .picture {
+		opacity: 0;
 	}
 
-	:global([data-world='live']) .intro > * {
-		text-shadow: 0 0 0.6em var(--ink), 0 0 0.2em var(--ink);
+	:global([data-world='live']) .garage {
+		background: linear-gradient(rgb(27 20 42 / 0.75), transparent 30%), linear-gradient(90deg, rgb(27 20 42 / 0.82) 8%, transparent 30% 70%, rgb(27 20 42 / 0.82) 92%);
+	}
+
+	:global([data-world='live']) .note,
+	:global([data-world='live']) fieldset {
+		background: rgb(27 20 42 / 0.82);
+	}
+
+	:global([data-world='live']) label:has(:checked) {
+		background: var(--amber);
+	}
+
+	:global([data-world='live']) .outside {
+		background: linear-gradient(transparent, rgb(27 20 42 / 0.86) 4rem calc(100% - 9rem), transparent);
+	}
+
+	@media (max-width: 60rem) {
+		:global([data-world='live']) .garage {
+			background: linear-gradient(rgb(27 20 42 / 0.8) 40%, transparent 50% 66%, rgb(27 20 42 / 0.86) 76%);
+		}
+
+		:global([data-world='live']) .note {
+			background: none;
+		}
 	}
 </style>
+
+<script>
+	import type { UnitId } from '../world/catalog';
+	import { world } from '../world/page';
+
+	const choices = [...document.querySelectorAll<HTMLInputElement>("[name='pair']")];
+
+	world.then(({ showPair }) => {
+		const choose = () => {
+			const [blue, red] = choices.find(({ checked }) => checked)!.value.split(' ') as UnitId[];
+			showPair(blue, red).catch((error) => console.warn('These vehicles are missing', error));
+		};
+		for (const choice of choices) choice.addEventListener('change', choose);
+		choose();
+	});
+</script>

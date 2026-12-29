@@ -160,7 +160,7 @@ export const SKIES = {
 	last: { hour: 20.25, clouds: 0.12, rain: 0, snow: 0, fog: 0, wind: 0.2, thunder: 0, wet: 0, cover: 0 },
 	clear: { hour: 13, clouds: 0.12, rain: 0, snow: 0, fog: 0, wind: 0.2, thunder: 0, wet: 0, cover: 0 },
 	night: { hour: 23.5, clouds: 0.12, rain: 0, snow: 0, fog: 0, wind: 0.2, thunder: 0, wet: 0, cover: 0 },
-	storm: { hour: 20.6, clouds: 1, rain: 1, snow: 0, fog: 0.12, wind: 1, thunder: 1, wet: 1, cover: 0 },
+	rain: { hour: 22.4, clouds: 1, rain: 1, snow: 0, fog: 0.08, wind: 0.8, thunder: 1, wet: 1, cover: 0 },
 	snow: { hour: 17.6, clouds: 0.85, rain: 0, snow: 0.6, fog: 0.1, wind: 0.3, thunder: 0, wet: 0, cover: 0.85 },
 	fog: { hour: 6.6, clouds: 0.55, rain: 0, snow: 0, fog: 1, wind: 0.05, thunder: 0, wet: 0.25, cover: 0 },
 } satisfies Record<string, Sky>;

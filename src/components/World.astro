@@ -27,6 +27,8 @@
 </style>
 
 <script>
+	import { arrived } from '../world/page';
+
 	const page = document.documentElement;
 	const canvas = document.querySelector<HTMLCanvasElement>('.world canvas')!;
 	const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -57,6 +59,7 @@
 			};
 			calm.addEventListener('change', stop);
 			stop();
+			arrived(world);
 		} catch (error) {
 			// The still page needs nothing from here.
 			still();
