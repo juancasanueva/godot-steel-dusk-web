@@ -1,6 +1,7 @@
 ---
 // The visitor's own battle, over the whole window. Only a live world can open it.
 import { released } from '../data/game.ts';
+import Sound from './Sound.astro';
 
 const calls = [
 	{ id: 'drone', name: 'Recon drone' },
@@ -22,6 +23,7 @@ const calls = [
 	</div>
 
 	<div class="tools">
+		<Sound />
 		<button type="button" data-leave>Leave</button>
 	</div>
 
@@ -195,12 +197,16 @@ const calls = [
 	.tools :global(button),
 	.calls button {
 		min-height: 2.75rem;
-		padding: 0.4rem 1.1rem;
 		border: 0;
 		border-radius: var(--radius);
 		background: rgb(27 20 42 / 0.82);
 		font-weight: 700;
 		cursor: pointer;
+	}
+
+	.tools [data-leave],
+	.calls button {
+		padding: 0.4rem 1.1rem;
 	}
 
 	.tools :global(button:hover),
@@ -455,19 +461,24 @@ const calls = [
 	};
 
 	const open = async (door: HTMLButtonElement) => {
+		if (door.ariaBusy || dialog.open) return;
 		door.ariaBusy = 'true';
+		// Browsers allow sound only as long as they remember the press.
+		live.sound.begin();
 		try {
 			await live.load(everything);
-			if (dialog.open || !page.dataset.world) return;
-			dialog.showModal();
-			entry = door;
-			page.dataset.command = '';
-			fight();
-			clock = window.setInterval(refresh, 200);
+			if (page.dataset.world) {
+				dialog.showModal();
+				entry = door;
+				page.dataset.command = '';
+				fight();
+				clock = window.setInterval(refresh, 200);
+			}
 		} catch (error) {
 			console.warn('The battle cannot begin', error);
 		} finally {
 			door.ariaBusy = null;
+			if (!dialog.open) live.sound.end();
 		}
 	};
 
@@ -479,6 +490,7 @@ const calls = [
 		command = marks = null;
 		delete page.dataset.command;
 		live.takeCamera(null);
+		live.sound.end();
 		// The browser could not do this itself, because the button was out of sight until now.
 		entry?.focus({ preventScroll: true });
 	});

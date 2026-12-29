@@ -1,0 +1,73 @@
+---
+// Turns the sound of the live city on and off. There may be more than one on the page.
+interface Props {
+	/** Stays in the corner of the window. */
+	corner?: boolean;
+}
+
+const { corner } = Astro.props;
+---
+
+<button type="button" class:list={['sound', { corner }]} data-sound aria-label="Sound" aria-pressed="false">
+	<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+		<path d="M3 9v6h4l5 5V4L7 9z"></path>
+		<path class="waves" d="M15 7.5a6 6 0 0 1 0 9M17.5 4.5a10 10 0 0 1 0 15"></path>
+		<path class="cross" d="m16 9 6 6m0-6-6 6"></path>
+	</svg>
+</button>
+
+<style>
+	.sound {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0;
+		cursor: pointer;
+	}
+
+	.corner {
+		position: fixed;
+		z-index: 1;
+		right: max(0.75rem, env(safe-area-inset-right));
+		bottom: max(0.75rem, env(safe-area-inset-bottom));
+		border: 0;
+		border-radius: var(--radius);
+		background: rgb(27 20 42 / 0.82);
+		visibility: hidden;
+	}
+
+	.corner:hover {
+		background: var(--panel-soft);
+	}
+
+	:global([data-world='live']:not([data-command])) .corner {
+		visibility: visible;
+	}
+
+	.waves,
+	.cross {
+		fill: none;
+		stroke: currentcolor;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+
+	[aria-pressed='false'] .waves,
+	[aria-pressed='true'] .cross {
+		display: none;
+	}
+</style>
+
+<script>
+	import { world } from '../world/page';
+
+	const buttons = document.querySelectorAll<HTMLButtonElement>('[data-sound]');
+
+	world.then(({ sound }) => {
+		const show = () => buttons.forEach((button) => (button.ariaPressed = String(sound.on)));
+		sound.changed.add(show);
+		for (const button of buttons) button.addEventListener('click', () => sound.toggle());
+		show();
+	});
+</script>

@@ -10,6 +10,7 @@ import { Pace } from './pace';
 import { load, type Pack } from './pack';
 import { SHOTS } from './shots';
 import { Show } from './show';
+import { Sound } from './sound';
 import { QUALITY, Stage } from './stage';
 import { Title, type TitleHead } from './title';
 import { model, type ModelId } from './vehicle';
@@ -35,6 +36,7 @@ export interface World {
 	readonly stage: Stage;
 	readonly battle: Battle;
 	readonly fx: Fx;
+	readonly sound: Sound;
 	/** Chooses the sky of the weather section; null gives it back to the film. */
 	setSky(sky: SkyName | null): void;
 	/** Puts two other vehicles on show in their section. */
@@ -103,6 +105,8 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 	let wanted = '';
 	const show = new Show(stage);
 	const pace = new Pace();
+	const sound = new Sound();
+	battle.on.sound = (name, at, volume) => sound.play(name, at, volume);
 
 	fx.shake = (at, power) => {
 		const far = camera.position.distanceTo(at);
@@ -132,7 +136,8 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 
 	const draw = (time: number) => {
 		frame = 0;
-		if (signal.aborted || !seen()) return;
+		if (signal.aborted) return;
+		if (!seen()) return sound.rest();
 		// After a pause the world goes on where it was.
 		const passed = last ? (time - last) / 1000 : 1 / 60;
 		const delta = Math.min(passed, 0.05);
@@ -173,6 +178,8 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 		}
 		battle.tick(delta);
 		fx.tick(delta);
+		const { elements } = camera.matrixWorld;
+		sound.tick(camera.position, { x: elements[0], z: elements[2] }, sky, battle.units, delta);
 		stage.light(sky, delta);
 		stage.draw(delta);
 		hand?.drawn?.(delta);
@@ -188,6 +195,7 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 		if (signal.aborted) return;
 		stop.abort();
 		cancelAnimationFrame(frame);
+		sound.stop();
 		page.disconnect();
 		size.disconnect();
 		stage.dispose();
@@ -197,7 +205,7 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 	page.observe(document.body);
 	const size = new ResizeObserver(fit);
 	size.observe(canvas);
-	document.addEventListener('visibilitychange', () => (document.hidden ? (cancelAnimationFrame(frame), (frame = 0)) : wake()), { signal });
+	document.addEventListener('visibilitychange', () => (document.hidden ? (cancelAnimationFrame(frame), (frame = 0), sound.rest()) : wake()), { signal });
 	window.addEventListener('scroll', wake, { signal, passive: true });
 	canvas.addEventListener('webglcontextlost', () => { end(); lost(); }, { signal });
 
@@ -228,7 +236,7 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 	})();
 	fit();
 	return {
-		stage, battle, fx, load, showPair,
+		stage, battle, fx, sound, load, showPair,
 		setSky: (name) => (chosen.weather = name ?? undefined),
 		takeCamera(next, sky = 'dusk') {
 			handSky = sky;
