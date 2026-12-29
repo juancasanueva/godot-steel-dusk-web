@@ -1,0 +1,468 @@
+---
+import { borders, coast, places, VIEW } from '../data/front.ts';
+import { opening } from '../data/game.ts';
+import { isFront, setUp, targets } from '../lib/campaign.ts';
+
+const owners = setUp(places, 'blue', opening.blue);
+const open = targets(places, owners, 'blue');
+const state = (id: string) => (owners[id] === 'blue' ? 'own' : open.includes(id) ? 'open' : 'locked');
+const spoken = { own: 'yours', open: 'attack', locked: 'out of reach' };
+---
+
+<section id="front">
+	<div class="wrap" data-campaign data-opening={JSON.stringify(opening)}>
+		<div class="text">
+			<h2>Move the front line</h2>
+			<p>
+				BLUE attacks from the west, RED from the east. Only a place that touches your own ground can be attacked, and every victory
+				moves the line.
+			</p>
+
+			<div class="panel">
+				<fieldset disabled>
+					<legend>Your side</legend>
+					<label class="blue"><input type="radio" name="side" value="blue" checked /><span>BLUE</span></label>
+					<label class="red"><input type="radio" name="side" value="red" /><span>RED</span></label>
+				</fieldset>
+				<p class="count"><b data-count>{opening.blue.length}</b> of {places.length} places taken</p>
+				<div class="bar" aria-hidden="true">{places.map((_, i) => <i class:list={{ on: i < opening.blue.length }} />)}</div>
+				<p class="message" aria-live="polite" data-message>Choose a marked place on the map to take it.</p>
+				<div class="starts">
+					<button type="button" data-start="new" disabled>Start with nothing</button>
+				</div>
+			</div>
+
+			<p class="aside">This example begins in the middle of a campaign, and one press is enough. In the game each place is a battlefield, and you have to win it.</p>
+		</div>
+
+		<div class="map" data-side="blue" style={`aspect-ratio: ${VIEW.width} / ${VIEW.height}`}>
+			<svg viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} aria-hidden="true">
+				<path class="coast" d={coast}></path>
+				{places.map(({ id, path }) => <path class="ground" data-ground={id} data-owner={owners[id]} d={path} />)}
+				<g class="borders">
+					{
+						borders.map(({ a, b, d }) => (
+							<path data-a={a} data-b={b} class:list={{ outer: b === 'west' || b === 'east', front: isFront(owners, a, b) }} d={d} />
+						))
+					}
+				</g>
+			</svg>
+			{
+				places.map(({ id, name, x, y, neighbours, entry }) => (
+					<button
+						type="button"
+						data-place={id}
+						data-name={name}
+						data-neighbours={neighbours.join(' ')}
+						data-entry={entry}
+						data-state={state(id)}
+						aria-disabled={state(id) === 'open' ? 'false' : 'true'}
+						style={`left: ${(x / VIEW.width) * 100}%; top: ${(y / VIEW.height) * 100}%`}
+					>
+						<i aria-hidden="true" />
+						<span>{name}</span>
+						<span class="hidden" data-spoken>, {spoken[state(id)]}</span>
+					</button>
+				))
+			}
+		</div>
+	</div>
+</section>
+
+<style>
+	section {
+		background: linear-gradient(var(--ink), var(--ink-deep) 30%, var(--ink-deep) 80%, var(--ink));
+	}
+
+	.wrap {
+		display: grid;
+		grid-template-columns: minmax(19rem, 5fr) minmax(0, 8fr);
+		gap: var(--gap) clamp(2rem, 7vw, 7rem);
+		align-items: start;
+	}
+
+	.text {
+		position: sticky;
+		top: clamp(1.5rem, 12vh, 8rem);
+		display: grid;
+		gap: 1.5rem;
+	}
+
+	.panel {
+		display: grid;
+		gap: 0.9rem;
+		padding: 1.25rem;
+		border-radius: var(--radius);
+		background: var(--panel);
+	}
+
+	fieldset {
+		display: flex;
+		gap: 0.5rem;
+		padding: 0;
+		border: 0;
+	}
+
+	legend {
+		margin-bottom: 0.5rem;
+		padding: 0;
+		font-weight: 600;
+		color: var(--muted);
+	}
+
+	label {
+		position: relative;
+		flex: 1;
+		cursor: pointer;
+	}
+
+	label input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	label span {
+		display: grid;
+		place-items: center;
+		min-height: 2.9rem;
+		border-radius: 0.5rem;
+		background: var(--panel-soft);
+		font-weight: 700;
+		transition: background-color 0.2s, color 0.2s;
+	}
+
+	label:hover span {
+		background: #41335f;
+	}
+
+	input:checked + span {
+		color: var(--ink-deep);
+	}
+
+	.blue input:checked + span {
+		background: var(--blue);
+	}
+
+	.red input:checked + span {
+		background: var(--red);
+	}
+
+	input:focus-visible + span {
+		outline: 3px solid var(--text);
+		outline-offset: 3px;
+	}
+
+	.count b {
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.bar {
+		display: grid;
+		grid-template-columns: repeat(15, 1fr);
+		gap: 3px;
+	}
+
+	.bar i {
+		height: 6px;
+		border-radius: 3px;
+		background: var(--panel-soft);
+		transition: background-color 0.4s;
+	}
+
+	.bar i.on {
+		background: var(--blue);
+	}
+
+	[data-campaign]:has(input[value='red']:checked) .bar i.on {
+		background: var(--red);
+	}
+
+	.message {
+		min-height: 3em;
+		font-weight: 600;
+		color: var(--amber);
+	}
+
+	.starts button {
+		min-height: 2.75rem;
+		padding: 0.4rem 1rem;
+		border: 0;
+		border-radius: 0.5rem;
+		background: var(--panel-soft);
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.starts button:hover {
+		background: #41335f;
+	}
+
+	.aside {
+		color: var(--muted);
+	}
+
+	.map {
+		position: relative;
+		width: 100%;
+		max-width: 46rem;
+		margin-inline: auto;
+	}
+
+	svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.coast {
+		fill: none;
+		stroke: var(--line);
+		stroke-width: 14;
+		stroke-linejoin: round;
+	}
+
+	.ground {
+		transition: fill 0.7s var(--ease);
+	}
+
+	.ground[data-owner='blue'] {
+		fill: var(--blue-field);
+	}
+
+	.ground[data-owner='red'] {
+		fill: var(--red-field);
+	}
+
+	.ground.open {
+		cursor: pointer;
+	}
+
+	.map[data-side='blue'] .ground.open:hover,
+	.map[data-side='blue'] .ground.open.near {
+		fill: #8d3a3d;
+	}
+
+	.map[data-side='red'] .ground.open:hover,
+	.map[data-side='red'] .ground.open.near {
+		fill: #2b5196;
+	}
+
+	.borders {
+		pointer-events: none;
+	}
+
+	.borders path {
+		fill: none;
+		stroke: var(--ink-deep);
+		stroke-width: 2.5;
+		stroke-linejoin: round;
+		stroke-linecap: round;
+		transition: stroke 0.5s, stroke-width 0.5s var(--ease);
+	}
+
+	.borders .outer {
+		stroke: transparent;
+	}
+
+	.borders .front {
+		stroke: #fff;
+		stroke-width: 7;
+	}
+
+	.borders .front {
+		filter: drop-shadow(0 0 5px rgb(255 195 107 / 0.75));
+	}
+
+	.map button {
+		position: absolute;
+		display: grid;
+		justify-items: center;
+		gap: 0.1rem;
+		min-width: 2.75rem;
+		padding: 0.15rem 0.2rem;
+		border: 0;
+		background: none;
+		font-weight: 700;
+		font-size: clamp(0.8rem, 0.62rem + 0.75vw, 1.15rem);
+		line-height: 1.1;
+		white-space: nowrap;
+		text-shadow: 0 0 4px var(--ink-deep), 0 0 4px var(--ink-deep), 0 1px 2px var(--ink-deep);
+		translate: -50% -1.15em;
+		cursor: default;
+	}
+
+	.map button i {
+		display: grid;
+		place-items: center;
+		width: 2em;
+		height: 2em;
+		border-radius: 50%;
+		background: var(--panel-soft);
+		transition: background-color 0.4s, scale 0.3s var(--ease);
+	}
+
+	/* Its name would lie on the pin of Dresden. */
+	.map [data-place='torgau'] {
+		translate: -50% calc(-100% + 1.15em);
+	}
+
+	.map [data-place='torgau'] i {
+		order: 1;
+	}
+
+	.map button i::after {
+		content: '';
+		width: 60%;
+		height: 60%;
+		background: var(--muted);
+		mask: url('../icons/lock.svg') center / contain no-repeat;
+	}
+
+	.map [data-state='own'] i::after {
+		background: var(--ink-deep);
+		mask-image: url('../icons/flag.svg');
+	}
+
+	.map[data-side='blue'] [data-state='own'] i {
+		background: var(--blue);
+	}
+
+	.map[data-side='red'] [data-state='own'] i {
+		background: var(--red);
+	}
+
+	.map [data-state='open'] {
+		cursor: pointer;
+	}
+
+	.map [data-state='open'] i {
+		background: var(--amber);
+	}
+
+	.map [data-state='open'] i::after {
+		background: var(--ink-deep);
+		mask-image: url('../icons/attack.svg');
+	}
+
+	.map [data-state='open']:hover i {
+		scale: 1.18;
+	}
+
+	@media (max-width: 60rem) {
+		.wrap {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		/* The answer to a press on the map stands right below it. */
+		.text {
+			display: contents;
+		}
+
+		.map {
+			order: 1;
+		}
+
+		.panel {
+			order: 2;
+		}
+
+		.aside {
+			order: 3;
+		}
+	}
+</style>
+
+<script>
+	import { held, isFront, setUp, take, targets, type Ground, type Owners, type Side } from '../lib/campaign.ts';
+
+	for (const root of document.querySelectorAll<HTMLElement>('[data-campaign]')) {
+		const map = root.querySelector<HTMLElement>('.map')!;
+		const message = root.querySelector<HTMLElement>('[data-message]')!;
+		const pins = [...root.querySelectorAll<HTMLButtonElement>('[data-place]')];
+		const opening = JSON.parse(root.dataset.opening!) as Record<Side, string[]>;
+		const ground: Ground[] = pins.map(({ dataset }) => ({
+			id: dataset.place!,
+			neighbours: dataset.neighbours!.split(' ').filter(Boolean),
+			entry: (dataset.entry as Side) ?? null,
+		}));
+
+		let side: Side = 'blue';
+		let owners: Owners = setUp(ground, side, opening.blue);
+
+		const draw = () => {
+			const open = targets(ground, owners, side);
+			map.dataset.side = side;
+			for (const pin of pins) {
+				const id = pin.dataset.place!;
+				const state = owners[id] === side ? 'own' : open.includes(id) ? 'open' : 'locked';
+				pin.dataset.state = state;
+				pin.setAttribute('aria-disabled', String(state !== 'open'));
+				pin.querySelector('[data-spoken]')!.textContent = { own: ', yours', open: ', attack', locked: ', out of reach' }[state];
+			}
+			for (const land of root.querySelectorAll<SVGPathElement>('[data-ground]')) {
+				land.dataset.owner = owners[land.dataset.ground!];
+				land.classList.toggle('open', open.includes(land.dataset.ground!));
+			}
+			for (const line of root.querySelectorAll<SVGPathElement>('[data-a]')) {
+				line.classList.toggle('front', isFront(owners, line.dataset.a!, line.dataset.b!));
+			}
+			const count = held(owners, side);
+			root.querySelector('[data-count]')!.textContent = String(count);
+			root.querySelectorAll('.bar i').forEach((part, i) => part.classList.toggle('on', i < count));
+			return open.length;
+		};
+
+		const choose = (id: string) => {
+			const { name } = pins.find((pin) => pin.dataset.place === id)!.dataset;
+			const next = take(ground, owners, side, id);
+			if (next === owners) {
+				message.textContent = owners[id] === side ? `${name} is already yours.` : `${name} does not touch your ground yet.`;
+				return;
+			}
+			owners = next;
+			const open = draw();
+			message.textContent =
+				open === 0
+					? 'All of Germany is yours. The campaign is won.'
+					: `${name} is yours. ${open === 1 ? 'One place is' : `${open} places are`} open to attack now.`;
+		};
+
+		const start = (from: readonly string[], text: string) => {
+			owners = setUp(ground, side, from);
+			draw();
+			message.textContent = text;
+		};
+
+		for (const pin of pins) {
+			const land = root.querySelector(`[data-ground="${pin.dataset.place}"]`)!;
+			pin.addEventListener('click', () => choose(pin.dataset.place!));
+			pin.addEventListener('pointerenter', () => land.classList.add('near'));
+			pin.addEventListener('pointerleave', () => land.classList.remove('near'));
+			land.addEventListener('click', () => {
+				if (land.classList.contains('open')) choose(pin.dataset.place!);
+			});
+		}
+
+		for (const input of root.querySelectorAll<HTMLInputElement>('input[name="side"]')) {
+			input.addEventListener('change', () => {
+				side = input.value as Side;
+				start(opening[side], `You attack from the ${side === 'blue' ? 'west' : 'east'}. Choose a marked place on the map to take it.`);
+			});
+		}
+
+		root.querySelector('[data-start="new"]')!.addEventListener('click', () => start([], 'Nothing taken yet. Begin with one of the places at your border.'));
+
+		draw();
+		for (const control of root.querySelectorAll<HTMLButtonElement | HTMLFieldSetElement>('[disabled]')) control.disabled = false;
+		// A browser may bring back the side that was chosen before a reload.
+		const chosen = root.querySelector<HTMLInputElement>('input[name="side"]:checked');
+		if (chosen && chosen.value !== side) chosen.dispatchEvent(new Event('change'));
+	}
+</script>
