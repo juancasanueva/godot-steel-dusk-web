@@ -6,6 +6,7 @@ import { Conditions } from './conditions';
 import { between, covered, follow, place, pose, skyAt, type Place, type Pose, type Span } from './film';
 import { Fx } from './fx';
 import { drift, SKIES, type SkyName } from './light';
+import { Pace } from './pace';
 import { load, type Pack } from './pack';
 import { SHOTS } from './shots';
 import { Show } from './show';
@@ -53,7 +54,7 @@ interface Options {
 	solid: HTMLElement[];
 	/** Called when the first picture is on the canvas. */
 	ready(): void;
-	/** Called when the graphics card gives up. */
+	/** Called when the graphics card gives up, or is too slow for this. */
 	lost(): void;
 }
 
@@ -101,6 +102,7 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 	let flash = CALM[0];
 	let wanted = '';
 	const show = new Show(stage);
+	const pace = new Pace();
 
 	fx.shake = (at, power) => {
 		const far = camera.position.distanceTo(at);
@@ -132,7 +134,14 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 		frame = 0;
 		if (signal.aborted || !seen()) return;
 		// After a pause the world goes on where it was.
-		const delta = last ? Math.min((time - last) / 1000, 0.05) : 1 / 60;
+		const passed = last ? (time - last) / 1000 : 1 / 60;
+		const delta = Math.min(passed, 0.05);
+		const scale = last ? pace.feed(passed) : pace.rest();
+		if (scale === 0) {
+			end();
+			return lost();
+		}
+		if (scale) stage.resize(canvas.clientWidth, canvas.clientHeight, scale);
 		last = time;
 		frame = requestAnimationFrame(draw);
 
@@ -226,6 +235,8 @@ function run(stage: Stage, letters: Pack<TitleHead>, models: Models, { sections,
 			if (next && !hand) battle.clear();
 			if (!next && hand) cast.reset();
 			hand = next;
+			// Another scene, with other work to do.
+			pace.rest();
 		},
 		stop: end,
 	};
