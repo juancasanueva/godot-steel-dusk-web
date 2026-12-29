@@ -1,0 +1,49 @@
+# Live world for the Steel Dusk site
+
+Second version of the page. The game's own city, vehicles and light run live in the browser behind the page.
+Reads: `scripts/build-world.mjs` (packs game data into `public/world`), `src/world/` (the live scene), `src/components/`.
+
+## Specs
+
+- S1: "make a webpage using Astro for this new game https://github.com/juancasanueva/godot-steel-dusk for Windows, Linux, MAx, iPhone and IPad"
+- S2: "Its ok, but its not amazing... I want the whoaw effect."
+
+## Tasks
+
+- [x] T1 (S2, inline) Build script: pack Cologne, vehicles, props, title and sounds from the game
+- [x] T2 (S2, inline) Live renderer: world, light, weather, shadows, bloom (port of the game shaders)
+- [x] T3 (S2, inline) Vehicles, shots, explosions and collapsing buildings
+- [ ] T4 (S1, S2, worker) Live world behind the page, scroll film with camera shots tied to the sections, 3D title in the skyline, fallback gate, pause when hidden
+- [ ] T5 (S2, worker) Take command: tap to drive and fire; weather and vehicle sections run live
+- [ ] T6 (S1, worker) Sound, adaptive quality, keyboard, context loss
+- [ ] T7 (S1, S2, inline) Check in Chrome at desktop and phone sizes, run check, tests and build
+
+Commits: work units on `feat/live-world`; each task's commit is in the Log. Push, pull request and merge stay with the user.
+
+## Design
+
+- The world is one fixed, full-window canvas behind the page. The page scrolls over it. Nothing in the page moves when it appears: the hero still (`key-art.png`) is the poster, and the canvas fades in over it when the first frame is ready.
+- `src/components/World.astro` holds the canvas and the gate. `src/world/live.ts` loads, owns the one frame loop (`battle.tick`, `fx.tick`, `stage.light`, `stage.draw`, in that order) and pauses. `src/world/film.ts` holds the shots and the pure maths that turns scroll into a camera. `src/world/title.ts` builds the letters.
+- Gate: no JavaScript, no WebGL 2, `prefers-reduced-motion: reduce`, `navigator.connection.saveData`, or a failed load all leave the still page exactly as it is now. `html[data-world="live"]` is set only when the first frame is drawn, and only that attribute takes away opaque section backgrounds.
+- Film: one shot for each section, blended by scroll with a smoothed camera, never snapping. Every shot has to look good on every load, so its cast is staged (`spawn`, `supports.send`) and does not depend on what the commanders happen to do. Portrait screens get their own framing.
+  1. Hero: dusk over the Rhine, the cathedral and STEEL DUSK as floodlit letters as tall as the towers. The first scroll flies through the letters and down to the street.
+  2. Front map: straight down on the city, like a map, calm and dark behind the SVG map.
+  3. Battle: low beside a moving tank column under fire; a building falls and jets pass while the section is on screen.
+  4. Weather: a wide view of the river; the chosen condition changes the live sky, light and ground.
+  5. Vehicles: the chosen vehicle, live, on an open square, with a slow orbit.
+  6. Campaign, controls: the camera climbs away over the burning city by night.
+  7. Download: back to the letters, from behind, against the last light.
+- Text over the world keeps a contrast of at least 4.5 to 1, by a scrim in the page's own colours.
+
+## Log
+
+- L1: "make a webpage using Astro for this new game https://github.com/juancasanueva/godot-steel-dusk for Windows, Linux, MAx, iPhone and IPad"
+- L2: "Its ok, but its not amazing... I want the whoaw effect."
+- L3: decision: render the game's real world with three.js instead of a video or stills, because it is the one thing no other game page has, and the visitor can take command of it.
+- L4: the still version stays as the fallback for no JavaScript, no WebGL 2, reduced motion and data saving.
+- L5: T1 evidence: `round.mjs` (scratch) compared `city.bin` with `cologne.map`: vertex and triangle counts equal for ground, buildings and water, heights within 8 mm, `nav` and `ids` byte-equal. 5.1 MB in all; a visitor loads about 3.6 MB for the first view.
+- L6: T2 evidence: `/lab` compiles without shader errors in Chrome (Metal), six skies looked at next to the game's own pictures, river mirrors the skyline, `astro check` 0 errors. Not tried yet: a phone, Safari, the middle and low presets. `src/pages/lab.astro` is a test page and has to go before publishing.
+- L7: "continue" (2026-12-29, new session).
+- L8: T3 evidence: no vehicle could be created, because `build-world.mjs` writes `turn: null` for a part that is not turned and `vehicle.ts` spread it. `astro check` had missed it because the type said it is always there; type and constructor are fixed. After that, in WebKit (the app's browser, 466x450): 220 s of battle without errors or NaN places, 0.05 ms a tick, points taken, kills, a drone shot down, airstrike, barrage, collapse; frame loop 17 ms median, 18 ms at the 95th percentile; tank, explosion and smoke looked at.
+- L9: found on the way: `Battle.begin()` does not put fallen buildings back up; `fx.tick` has to run once per drawn frame.
+- L10: "yes", to: "Do you want me to commit this in reviewable steps on a branch as I go?"
