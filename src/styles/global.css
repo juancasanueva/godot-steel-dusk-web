@@ -186,3 +186,17 @@ section {
 		transition-duration: 0.01ms !important;
 	}
 }
+
+/* Shade between the live city and the words on it. Without soft ends, every section would draw a line through the picture. */
+[data-world='live'] .shaded {
+	position: relative;
+}
+
+[data-world='live'] .shaded::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: calc(var(--over, 0rem) * -1) 0 0;
+	background: var(--shade, rgb(27 20 42 / 0.84));
+	mask-image: linear-gradient(transparent, #000 var(--fade-in, 5rem) calc(100% - var(--fade-out, 5rem)), transparent);
+}

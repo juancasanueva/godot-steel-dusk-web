@@ -17,7 +17,7 @@ const supports = [
 ---
 
 <section id="vehicles">
-	<div class="garage">
+	<div class="garage shaded">
 		<div class="intro">
 			<h2>Seven against seven</h2>
 			<p>Your supplies grow during the battle, faster with more points in your hands. You decide what they buy.</p>
@@ -340,7 +340,8 @@ const supports = [
 	}
 
 	:global([data-world='live']) .garage {
-		background: linear-gradient(rgb(27 20 42 / 0.75), transparent 30%), linear-gradient(90deg, rgb(27 20 42 / 0.82) 8%, transparent 30% 70%, rgb(27 20 42 / 0.82) 92%);
+		--fade-in: 3rem;
+		--shade: linear-gradient(rgb(27 20 42 / 0.86) 14rem, transparent 22rem), linear-gradient(90deg, rgb(27 20 42 / 0.86) 12%, transparent 32% 68%, rgb(27 20 42 / 0.86) 88%);
 	}
 
 	:global([data-world='live']) .note,
@@ -358,7 +359,7 @@ const supports = [
 
 	@media (max-width: 60rem) {
 		:global([data-world='live']) .garage {
-			background: linear-gradient(rgb(27 20 42 / 0.8) 40%, transparent 50% 66%, rgb(27 20 42 / 0.86) 76%);
+			--shade: linear-gradient(rgb(27 20 42 / 0.86) 40%, transparent 50% 66%, rgb(27 20 42 / 0.86) 76%);
 		}
 
 		:global([data-world='live']) .note {

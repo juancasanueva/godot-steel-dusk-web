@@ -13,7 +13,7 @@ const skies = [
 ];
 ---
 
-<section id="weather">
+<section id="weather" class="shaded">
 	<div class="wrap">
 		<div class="text">
 			<h2>One town, four skies</h2>
@@ -200,7 +200,8 @@ const skies = [
 	}
 
 	:global([data-world='live']) section {
-		background: linear-gradient(90deg, rgb(27 20 42 / 0.86) 42%, transparent 78%);
+		--shade: linear-gradient(90deg, rgb(27 20 42 / 0.86) 42%, transparent 78%);
+		background: none;
 	}
 
 	/* The city itself has the chosen sky then. */
@@ -211,7 +212,7 @@ const skies = [
 
 	@media (max-width: 60rem) {
 		:global([data-world='live']) section {
-			background: linear-gradient(transparent 25%, rgb(27 20 42 / 0.86) 42%);
+			--shade: linear-gradient(transparent 25%, rgb(27 20 42 / 0.86) 42%);
 		}
 	}
 </style>

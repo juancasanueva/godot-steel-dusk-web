@@ -234,6 +234,14 @@ import { released } from '../data/game.ts';
 		opacity: 0;
 	}
 
+	/* On a narrow screen the shade is as wide as the page, because the letters shine right above the words. */
+	@media (max-width: 48rem) {
+		:global([data-world='live']) .lead::before {
+			inset: -1.25rem -2rem -5rem;
+			background: linear-gradient(transparent, rgb(27 20 42 / 0.8) 1.5rem 8rem, transparent);
+		}
+	}
+
 	:global([data-world='live']) .lamp {
 		animation: none;
 	}

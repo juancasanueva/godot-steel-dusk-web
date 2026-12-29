@@ -379,7 +379,7 @@ const spoken = { own: 'yours', open: 'attack', locked: 'out of reach' };
 	}
 
 	:global([data-world='live']) section {
-		background: linear-gradient(transparent, rgb(19 14 31 / 0.7) 14%, rgb(19 14 31 / 0.7) 88%, transparent);
+		background: linear-gradient(transparent, rgb(19 14 31 / 0.8) calc(var(--section) * 0.9) calc(100% - var(--section)), transparent);
 	}
 </style>
 
