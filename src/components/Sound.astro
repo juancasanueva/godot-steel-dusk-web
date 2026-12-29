@@ -45,6 +45,15 @@ const { corner } = Astro.props;
 		visibility: visible;
 	}
 
+	/* A small screen has no corner to spare, so there it only comes along while there is something to turn off. */
+	@media (max-width: 48rem) {
+		.corner[aria-pressed='false'] {
+			position: absolute;
+			top: calc(100svh - 3.5rem);
+			bottom: auto;
+		}
+	}
+
 	.waves,
 	.cross {
 		fill: none;

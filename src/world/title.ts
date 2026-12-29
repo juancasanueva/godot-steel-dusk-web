@@ -1,6 +1,7 @@
 // The name of the game as floodlit letters in the skyline, each as tall as the towers of the cathedral.
 import { Group, Mesh, Sphere, Vector3, type ShaderMaterial } from 'three';
 import { FAR_SHADOW, NEAR_SHADOW, shape } from './city';
+import { layout } from './film';
 import type { Pack } from './pack';
 import { casters, letter } from './shaders';
 import type { Stage } from './stage';
@@ -46,10 +47,10 @@ export class Title {
 
 	/** Puts the letters where a screen of this shape can hold both words. */
 	fit(shape: number) {
-		const layout = shape < 0.9 ? 'tall' : 'wide';
-		if (layout === this.layout) return;
-		this.layout = layout;
-		const { high, foot, x: east, words } = LAYOUTS[layout];
+		const kind = layout(shape);
+		if (kind === this.layout) return;
+		this.layout = kind;
+		const { high, foot, x: east, words } = LAYOUTS[kind];
 		this.material.uniforms.foot.value = foot;
 		this.group.position.set(east, foot, 0);
 		this.group.scale.setScalar(high);

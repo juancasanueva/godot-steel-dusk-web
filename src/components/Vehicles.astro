@@ -296,7 +296,7 @@ const supports = [
 		.vehicle,
 		.vehicle.red {
 			grid-template-columns: minmax(0, 1fr);
-			align-content: start;
+			grid-template-rows: 1fr auto;
 			gap: 0.75rem;
 		}
 
@@ -306,7 +306,7 @@ const supports = [
 
 		.picture {
 			align-items: center;
-			height: clamp(13rem, 32svh, 22rem);
+			min-height: clamp(13rem, 32svh, 22rem);
 		}
 
 		.red .facts {
@@ -341,7 +341,28 @@ const supports = [
 
 	:global([data-world='live']) .garage {
 		--fade-in: 3rem;
-		--shade: linear-gradient(rgb(27 20 42 / 0.86) 14rem, transparent 22rem), linear-gradient(90deg, rgb(27 20 42 / 0.86) 12%, transparent 32% 68%, rgb(27 20 42 / 0.86) 88%);
+		--shade: linear-gradient(rgb(27 20 42 / 0.86) 14rem, transparent 22rem);
+	}
+
+	/* The panel reaches out of its box, because padding would move the page. */
+	@media (min-width: 60.01rem) {
+		:global([data-world='live']) .facts {
+			position: relative;
+			translate: 0.9rem 0;
+		}
+
+		:global([data-world='live']) .facts::before {
+			content: '';
+			position: absolute;
+			z-index: -1;
+			inset: -0.9rem;
+			border-radius: var(--radius);
+			background: rgb(27 20 42 / 0.86);
+		}
+
+		:global([data-world='live']) .red .facts {
+			translate: -0.9rem 0;
+		}
 	}
 
 	:global([data-world='live']) .note,
@@ -359,7 +380,7 @@ const supports = [
 
 	@media (max-width: 60rem) {
 		:global([data-world='live']) .garage {
-			--shade: linear-gradient(rgb(27 20 42 / 0.86) 40%, transparent 50% 66%, rgb(27 20 42 / 0.86) 76%);
+			--shade: linear-gradient(rgb(27 20 42 / 0.86) 14rem, transparent 26rem calc(100% - 18rem), rgb(27 20 42 / 0.86) calc(100% - 13.5rem));
 		}
 
 		:global([data-world='live']) .note {

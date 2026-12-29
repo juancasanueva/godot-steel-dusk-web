@@ -104,12 +104,19 @@ import boerde from '../assets/boerde.jpg';
 		background: linear-gradient(transparent, rgb(27 20 42 / 0.82) 3rem calc(100% - 3rem), transparent);
 	}
 
-	/* The spread stands in for padding, which would move the page. */
+	/* The panel reaches out of its box, because padding would move the page. */
 	:global([data-world='live']) figcaption {
+		position: relative;
 		width: fit-content;
-		border-radius: 0.05rem;
+	}
+
+	:global([data-world='live']) figcaption::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: -0.35rem;
+		border-radius: 0.4rem;
 		background: rgb(27 20 42 / 0.85);
-		box-shadow: 0 0 0 0.35rem rgb(27 20 42 / 0.85);
 	}
 
 	@media (max-width: 48rem) {

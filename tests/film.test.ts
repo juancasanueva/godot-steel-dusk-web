@@ -82,17 +82,33 @@ test('the camera catches up with the page and then rests', () => {
 	assert.ok(follow(place(spans, 0, VIEW), goal, 1000).at <= goal.at);
 });
 
-test('upright screens have their own framing, and turning the screen has no gap in between', () => {
+test('upright screens have their own framing', () => {
 	const at = { at: 0, along: spans.map(() => 0) };
 	near(pose(shots, at, 16 / 9).x, 0);
 	near(pose(shots, at, 390 / 844).x, 1000);
 	near(pose(shots, at, 390 / 844).fov, 60);
-	let before = pose(shots, at, 0.3);
-	for (let shape = 0.3; shape < 2.5; shape += 0.001) {
-		const now = pose(shots, at, shape);
-		same(before, now, 5);
-		before = now;
+	const pad = pose(shots, at, 820 / 1180);
+	assert.ok(pad.x > 0 && pad.x < 1000);
+	// Resizing the window moves the camera without a gap, except where the letters change places as well.
+	for (const [first, last] of [[0.3, 0.899], [0.901, 2.5]]) {
+		let before = pose(shots, at, first);
+		for (let shape = first; shape < last; shape += 0.001) {
+			const now = pose(shots, at, shape);
+			same(before, now, 5);
+			near(before.fov, now.fov, 0.2);
+			before = now;
+		}
 	}
+});
+
+test('a screen that is nearly square sees as much from left to right as a wide one', () => {
+	const at = { at: 0, along: spans.map(() => 0) };
+	const across = (shape: number) => Math.tan((pose(shots, at, shape).fov * Math.PI) / 360) * shape;
+	for (const shape of [0.9, 4 / 3, 1180 / 820]) {
+		near(pose(shots, at, shape).x, 0);
+		near(across(shape), across(1.6));
+	}
+	near(pose(shots, at, 2.2).fov, 40);
 });
 
 test('a camera that looks straight down keeps a level horizon on its way there', () => {

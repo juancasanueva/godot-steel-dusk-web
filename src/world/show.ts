@@ -1,6 +1,7 @@
 // The two vehicles on show: they roll in from both sides, face each other and turn their guns to the pointer.
 import { Vector3 } from 'three';
 import { UNITS, type UnitId } from './catalog';
+import { layout } from './film';
 import { approach, wrap } from './rules';
 import type { Stage } from './stage';
 import { Vehicle, type Model } from './vehicle';
@@ -50,7 +51,7 @@ export class Show {
 	}
 
 	fit(shape: number) {
-		this.layout = shape < 0.9 ? 'tall' : 'wide';
+		this.layout = layout(shape);
 		this.cast.forEach((actor, i) => (actor.stand = STANDS[this.layout][i]));
 	}
 

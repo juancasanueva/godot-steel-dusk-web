@@ -41,9 +41,11 @@ export interface Place {
 	along: number[];
 }
 
-/** Proportions that the two framings are made for. Screens in between get a mix. */
+/** Proportions that the two framings are made for. */
 const TALL = 390 / 844;
 const WIDE = 1.6;
+/** Up to here a screen is upright: the letters stand in two lines, and the camera takes a mix of both framings. */
+const UPRIGHT = 0.9;
 /** How quickly the camera catches up with the page, and the most shots it passes in a second. */
 const CATCH_UP = 4.5;
 const TOP_SPEED = 2.2;
@@ -112,11 +114,15 @@ export function between(from: Pose, to: Pose, share: number): Pose {
 	return out;
 }
 
+export const layout = (shape: number) => (shape < UPRIGHT ? 'tall' : 'wide');
+
 /** The camera for a place in the film, on a screen of this shape (width by height). */
 export function pose(shots: Shot[], now: Place, shape: number): Pose {
-	const share = clamp(Math.log(shape / TALL) / Math.log(WIDE / TALL));
-	const tall = framed(shots, now, 'tall');
-	return between(tall, framed(shots, now, 'wide'), share);
+	const wide = framed(shots, now, 'wide');
+	if (layout(shape) === 'tall') return between(framed(shots, now, 'tall'), wide, clamp(Math.log(shape / TALL) / Math.log(WIDE / TALL)));
+	// Nothing at the sides may be cut off, so a screen that is less wide sees more above and below.
+	const more = Math.max(WIDE / shape, 1);
+	return { ...wide, fov: (Math.atan(Math.tan((wide.fov * Math.PI) / 360) * more) * 360) / Math.PI };
 }
 
 /** The sky at a place in the film. `chosen` holds skies that the visitor picked, by the name of the shot. */
