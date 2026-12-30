@@ -28,7 +28,7 @@ for (const [name, [left, top]] of Object.entries(TILES))
 		.toFile(path.join(assets, 'weather', `${name}.jpg`));
 
 for (const [name, size] of /** @type {const} */ ([['favicon', 64], ['apple-touch-icon', 180], ['icon-512', 512]]))
-	await sharp(path.join(icons, 'app_icon.png')).resize(size, size).png({ compressionLevel: 9 }).toFile(path.join(site, `${name}.png`));
+	await sharp(path.join(icons, 'ios_icon.png')).resize(size, size).png({ compressionLevel: 9 }).toFile(path.join(site, `${name}.png`));
 
 // The full width of the key art shows both tanks; only sky is cut off.
 await sharp(path.join(icons, 'key_art.png'))
