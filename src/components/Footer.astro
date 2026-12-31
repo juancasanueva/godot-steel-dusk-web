@@ -4,7 +4,7 @@ import { credits, repo } from '../data/game.ts';
 
 <footer>
 	<div class="wrap">
-		<p>Steel Dusk is a game by Juan Casanueva. <a href={repo}>Source on GitHub</a></p>
+		<p>Steel Dusk is a game by Juan Casanueva. <a href={repo}>Source on GitHub</a> <a href="/privacy">Privacy policy</a></p>
 		<h2>Credits</h2>
 		<dl>
 			{
@@ -26,6 +26,10 @@ import { credits, repo } from '../data/game.ts';
 		padding: clamp(3rem, 6vw, 5rem) var(--edge);
 		background: var(--ink-deep);
 		font-size: var(--small);
+	}
+
+	p a {
+		margin-left: 0.75rem;
 	}
 
 	h2 {

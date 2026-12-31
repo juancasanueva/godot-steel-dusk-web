@@ -33,6 +33,8 @@ Then open http://localhost:4321.
 
 **Change text, figures, controls or credits.** Most of them are in `src/data/game.ts` too. The rest is in the component of its section.
 
+**Change the privacy policy.** It is [`src/pages/privacy.astro`](src/pages/privacy.astro), and the App Store points to it at `/privacy`. Correct it, and its date, before the game or the website starts to handle data in another way.
+
 **Change what the camera shows.** [`src/world/shots.ts`](src/world/shots.ts) holds one shot for each section of the page, in the same order. Each has a framing for wide and one for upright screens.
 
 ## Where things are

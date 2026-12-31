@@ -51,7 +51,8 @@ const game = {
 		<meta property="og:image:height" content="630" />
 		<meta property="og:image:alt" content="Two tanks face each other on a city street at dusk" />
 		<meta name="twitter:card" content="summary_large_image" />
-		<script is:inline type="application/ld+json" set:html={JSON.stringify(game)} />
+		{/* Describes the game, so it belongs on the front page only. */}
+		{Astro.url.pathname === '/' && <script is:inline type="application/ld+json" set:html={JSON.stringify(game)} />}
 	</head>
 	<body>
 		<a class="skip" href="#main">Skip to the content</a>
