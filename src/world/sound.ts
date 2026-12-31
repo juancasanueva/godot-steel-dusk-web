@@ -71,6 +71,8 @@ export function hear(at: Spot | null, ear: Spot, right: { x: number; z: number }
 export class Sound {
 	/** Called whenever it goes on or off. */
 	readonly changed = new Set<() => void>();
+	/** Set while a film on the page plays, because that has its own sound. */
+	film = false;
 	private context: AudioContext | null = null;
 	private out: GainNode | null = null;
 	private readonly files = new Map<string, Promise<AudioBuffer | null>>();
@@ -202,6 +204,7 @@ export class Sound {
 		this.right = right;
 		const { context } = this;
 		if (!context || !this.on) return;
+		if (this.film) return this.rest();
 		if (context.state !== 'running') {
 			// The tab was hidden, or a phone call came in.
 			if ((this.wait -= delta) < 0) {

@@ -94,3 +94,21 @@ test('what the visitor chose stays', () => {
 	on.end();
 	assert.equal(on.on, true);
 });
+
+test('the city keeps quiet while a film plays, and is heard again afterwards', () => {
+	const sound = new Sound();
+	const context = () => (sound as unknown as { context: FakeContext }).context.state;
+	const tick = () => sound.tick(ear, right, { wind: 0, rain: 0 } as Parameters<typeof sound.tick>[2], [], 0.02);
+	sound.toggle();
+	tick();
+	assert.equal(context(), 'running');
+	sound.film = true;
+	tick();
+	assert.equal(context(), 'suspended');
+	tick();
+	assert.equal(context(), 'suspended');
+	assert.equal(sound.on, true);
+	sound.film = false;
+	tick();
+	assert.equal(context(), 'running');
+});

@@ -1,0 +1,258 @@
+---
+// The trailer, once in the shape of an iPhone and once in that of an iPad.
+import { getImage } from 'astro:assets';
+import iphone from '../assets/film/iphone.jpg';
+import ipad from '../assets/film/ipad.jpg';
+
+const films = await Promise.all(
+	[
+		{ id: 'iphone', name: 'iPhone', still: iphone },
+		{ id: 'ipad', name: 'iPad', still: ipad },
+	].map(async ({ still, ...film }) => ({
+		...film,
+		width: still.width,
+		height: still.height,
+		poster: (await getImage({ src: still, format: 'webp', width: 1280 })).src,
+	})),
+);
+---
+
+<div class="film" id="trailer" data-film>
+	<div class="head">
+		<div>
+			<h2>Watch the trailer</h2>
+			<p>
+				Half a minute from the game itself: tanks and a missile strike in the fields, a fight below Cologne cathedral, a raid at night, and the
+				front line on the move.
+			</p>
+		</div>
+		<fieldset>
+			<legend>The game on</legend>
+			{
+				films.map(({ id, name }, i) => (
+					<label>
+						<input type="radio" name="device" value={id} checked={i === 0} />
+						<span>{name}</span>
+					</label>
+				))
+			}
+		</fieldset>
+	</div>
+
+	<div class="stage">
+		{
+			films.map(({ id, name, width, height, poster }) => (
+				<video class={id} data-device={id} width={width} height={height} poster={poster} controls playsinline preload="none" aria-label={`Trailer of Steel Dusk on ${name}`}>
+					<source src={`/film/${id}-small.mp4`} type="video/mp4" media="(max-width: 60rem)" />
+					<source src={`/film/${id}-large.mp4`} type="video/mp4" />
+				</video>
+			))
+		}
+		<button type="button" aria-label="Play the trailer" data-play hidden>
+			<svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+		</button>
+	</div>
+</div>
+
+<style>
+	.film {
+		margin-bottom: clamp(3rem, 8vw, 7rem);
+		scroll-margin-top: 2rem;
+	}
+
+	.head {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: 1.5rem var(--gap);
+		margin-bottom: 1.75rem;
+	}
+
+	.head p {
+		margin-top: 1rem;
+	}
+
+	fieldset {
+		display: flex;
+		gap: 0.5rem;
+		padding: 0;
+		border: 0;
+	}
+
+	legend {
+		margin-bottom: 0.5rem;
+		padding: 0;
+		font-weight: 600;
+		color: var(--muted);
+	}
+
+	label {
+		position: relative;
+		cursor: pointer;
+	}
+
+	input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	label span {
+		display: grid;
+		place-items: center;
+		min-width: 6.5rem;
+		min-height: 2.9rem;
+		border-radius: 0.5rem;
+		background: var(--panel-soft);
+		font-weight: 700;
+		transition: background-color 0.2s, color 0.2s;
+	}
+
+	label:hover span {
+		background: #41335f;
+	}
+
+	input:checked + span {
+		background: var(--amber);
+		color: var(--ink-deep);
+	}
+
+	input:focus-visible + span {
+		outline: 3px solid var(--text);
+		outline-offset: 3px;
+	}
+
+	/* Both films are equally high, so that nothing below them moves when the other one is chosen. */
+	.stage {
+		position: relative;
+		display: grid;
+		grid-template-rows: minmax(0, 1fr);
+		justify-items: center;
+		aspect-ratio: 1920 / 886;
+		min-height: 0;
+	}
+
+	video {
+		display: none;
+		width: auto;
+		height: 100%;
+		min-height: 0;
+		max-width: 100%;
+		border-radius: var(--radius);
+		background: var(--ink-deep);
+	}
+
+	.film:has([value='iphone']:checked) .iphone,
+	.film:has([value='ipad']:checked) .ipad {
+		display: block;
+	}
+
+	[data-play] {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		width: 5.5rem;
+		height: 5.5rem;
+		margin: auto;
+		padding: 0 0 0 0.3rem;
+		border: 0;
+		border-radius: 50%;
+		background: var(--amber);
+		color: var(--ink);
+		cursor: pointer;
+		transition: background-color 0.2s, transform 0.3s var(--ease);
+	}
+
+	[data-play][hidden] {
+		display: none;
+	}
+
+	[data-play]:focus-visible {
+		border-radius: 50%;
+	}
+
+	[data-play]:hover,
+	video:hover + [data-play] {
+		background: #ffd596;
+	}
+
+	[data-play]:active {
+		transform: scale(0.96);
+	}
+
+	/* On a small screen the iPad's film would be tiny at the height of the other. */
+	@media (max-width: 48rem) {
+		.stage {
+			aspect-ratio: auto;
+		}
+
+		video {
+			width: 100%;
+			height: auto;
+		}
+
+		[data-play] {
+			width: 4.5rem;
+			height: 4.5rem;
+		}
+	}
+
+	:global([data-world='live']) .head::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: -3.5rem calc(var(--edge) * -1);
+		background: linear-gradient(transparent, rgb(27 20 42 / 0.82) 3rem calc(100% - 3rem), transparent);
+	}
+</style>
+
+<script>
+	import { world } from '../world/page';
+
+	const film = document.querySelector<HTMLElement>('[data-film]')!;
+	const videos = [...film.querySelectorAll('video')];
+	const choices = [...film.querySelectorAll<HTMLInputElement>("[name='device']")];
+	const play = film.querySelector<HTMLButtonElement>('[data-play]')!;
+	const chosen = () => videos.find(({ dataset }) => dataset.device === choices.find(({ checked }) => checked)?.value) ?? videos[0];
+	const stop = () => videos.forEach((video) => video.pause());
+
+	// One large button to begin with. The browser's own controls take over from there.
+	for (const video of videos) {
+		video.controls = false;
+		video.addEventListener('click', () => !play.hidden && play.click());
+	}
+	play.hidden = false;
+	play.addEventListener('click', () => {
+		play.hidden = true;
+		for (const video of videos) video.controls = true;
+		const video = chosen();
+		void video.play().catch(() => {});
+		video.focus();
+	});
+
+	// Both are the same film, so the other one goes on where this one was.
+	for (const choice of choices)
+		choice.addEventListener('change', () => {
+			const next = chosen();
+			const last = videos.find((video) => video !== next)!;
+			if (last.paused) return;
+			last.pause();
+			next.currentTime = last.currentTime;
+			void next.play().catch(() => {});
+		});
+
+	// Whoever takes command has other things to listen to.
+	for (const door of document.querySelectorAll('[data-take]')) door.addEventListener('click', stop);
+
+	world.then(({ sound }) => {
+		const tell = () => (sound.film = videos.some(({ paused }) => !paused));
+		for (const video of videos) for (const event of ['play', 'pause', 'ended']) video.addEventListener(event, tell);
+		tell();
+	});
+</script>

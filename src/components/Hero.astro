@@ -12,7 +12,8 @@ import { released } from '../data/game.ts';
 	</div>
 
 	<nav aria-label="Page">
-		<a href="#front">The front line</a>
+		<a class="next" href="#front">The front line</a>
+		<a href="#trailer">Trailer</a>
 		<a href="#weather">Weather</a>
 		<a href="#vehicles">Vehicles</a>
 		<a href="#download">{released ? 'Download' : 'Platforms'}</a>
@@ -123,6 +124,13 @@ import { released } from '../data/game.ts';
 	nav a {
 		padding-block: 0.6rem;
 		text-decoration: none;
+	}
+
+	/* A phone has room for one row, and the front line comes right after the opening anyway. */
+	@media (max-width: 30rem) {
+		.next {
+			display: none;
+		}
 	}
 
 	nav a:hover {

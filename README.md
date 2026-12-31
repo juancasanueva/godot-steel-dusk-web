@@ -41,6 +41,7 @@ Then open http://localhost:4321.
 | `src/data/` | Facts about the game, and the outlines of the campaign map |
 | `src/world/` | The live city: drawing, vehicles, battle rules, camera and sound |
 | `public/world/` | City, vehicles and sounds, packed from the game |
+| `public/film/` | The trailer, for iPhone and iPad, each in two sizes |
 | `scripts/` | Tools that bring data over from the game |
 | `tests/` | Tests for the campaign, the battle, the camera and the sound |
 | `odd/tasks/` | Notes on how the live world was planned, built and checked |
@@ -64,9 +65,10 @@ The files from the game are already in this repository. Only run these scripts w
 node scripts/build-front.mjs ../godot-steel-dusk    # campaign map
 node scripts/build-images.mjs ../godot-steel-dusk   # pictures and icons
 node scripts/build-world.mjs ../godot-steel-dusk    # city, vehicles and sounds
+node scripts/build-film.mjs ../godot-steel-dusk     # trailer
 ```
 
-`build-world.mjs` needs [ffmpeg](https://ffmpeg.org), and it empties `public/world/` before it writes the new files.
+`build-world.mjs` and `build-film.mjs` need [ffmpeg](https://ffmpeg.org). The first empties `public/world/` before it writes the new files. The second reads the App Store previews from `build/store/`, which the game's repository does not hold, so they have to be made there first.
 
 ## Publish
 
