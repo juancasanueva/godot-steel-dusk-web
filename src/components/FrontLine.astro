@@ -6,6 +6,17 @@ import { isFront, setUp, targets } from '../lib/campaign.ts';
 const owners = setUp(places, 'blue', opening.blue);
 const open = targets(places, owners, 'blue');
 const state = (id: string) => (owners[id] === 'blue' ? 'own' : open.includes(id) ? 'open' : 'locked');
+/** Where a name stands when it would lie on another pin or name below its own pin. */
+const beside: Record<string, 'above' | 'left' | 'right'> = {
+	berlin: 'left',
+	buckow: 'right',
+	doemitz: 'right',
+	fulda: 'left',
+	ornbau: 'right',
+	rothenburg: 'left',
+	torgau: 'above',
+	wismar: 'right',
+};
 const spoken = { own: 'yours', open: 'attack', locked: 'out of reach' };
 ---
 
@@ -25,7 +36,7 @@ const spoken = { own: 'yours', open: 'attack', locked: 'out of reach' };
 					<label class="red"><input type="radio" name="side" value="red" /><span>RED</span></label>
 				</fieldset>
 				<p class="count"><b data-count>{opening.blue.length}</b> of {places.length} places taken</p>
-				<div class="bar" aria-hidden="true">{places.map((_, i) => <i class:list={{ on: i < opening.blue.length }} />)}</div>
+				<div class="bar" style={`--places: ${places.length}`} aria-hidden="true">{places.map((_, i) => <i class:list={{ on: i < opening.blue.length }} />)}</div>
 				<p class="message" aria-live="polite" data-message>Choose a marked place on the map to take it.</p>
 				<div class="starts">
 					<button type="button" data-start="new" disabled>Start with nothing</button>
@@ -53,6 +64,7 @@ const spoken = { own: 'yours', open: 'attack', locked: 'out of reach' };
 						type="button"
 						data-place={id}
 						data-name={name}
+						data-label={beside[id]}
 						data-neighbours={neighbours.join(' ')}
 						data-entry={entry}
 						data-state={state(id)}
@@ -163,7 +175,7 @@ const spoken = { own: 'yours', open: 'attack', locked: 'out of reach' };
 
 	.bar {
 		display: grid;
-		grid-template-columns: repeat(15, 1fr);
+		grid-template-columns: repeat(var(--places), 1fr);
 		gap: 3px;
 	}
 
@@ -207,6 +219,7 @@ const spoken = { own: 'yours', open: 'attack', locked: 'out of reach' };
 	}
 
 	.map {
+		container-type: inline-size;
 		position: relative;
 		width: 100%;
 		max-width: 46rem;
@@ -281,39 +294,55 @@ const spoken = { own: 'yours', open: 'attack', locked: 'out of reach' };
 	}
 
 	.map button {
+		/* Rothenburg and Ornbau are 6.3% of the map apart. */
+		--pin: clamp(1.2rem, 6cqi, 2.3rem);
 		position: absolute;
 		display: grid;
-		justify-items: center;
+		place-items: center;
 		gap: 0.1rem;
 		min-width: 2.75rem;
-		padding: 0.15rem 0.2rem;
+		padding: 0.2rem;
 		border: 0;
 		background: none;
 		font-weight: 700;
-		font-size: clamp(0.8rem, 0.62rem + 0.75vw, 1.15rem);
+		font-size: clamp(0.72rem, 3.6cqi, 1.15rem);
 		line-height: 1.1;
 		white-space: nowrap;
 		text-shadow: 0 0 4px var(--ink-deep), 0 0 4px var(--ink-deep), 0 1px 2px var(--ink-deep);
-		translate: -50% -1.15em;
+		translate: -50% calc(var(--pin) / -2 - 0.2rem);
 		cursor: default;
 	}
 
 	.map button i {
 		display: grid;
 		place-items: center;
-		width: 2em;
-		height: 2em;
+		width: var(--pin);
+		height: var(--pin);
 		border-radius: 50%;
 		background: var(--panel-soft);
 		transition: background-color 0.4s, scale 0.3s var(--ease);
 	}
 
-	/* Its name would lie on the pin of Dresden. */
-	.map [data-place='torgau'] {
-		translate: -50% calc(-100% + 1.15em);
+	.map [data-label='above'] {
+		translate: -50% calc(-100% + var(--pin) / 2 + 0.2rem);
 	}
 
-	.map [data-place='torgau'] i {
+	.map [data-label='left'],
+	.map [data-label='right'] {
+		grid-auto-flow: column;
+		gap: 0.25rem;
+	}
+
+	.map [data-label='left'] {
+		translate: calc(-100% + var(--pin) / 2 + 0.2rem) -50%;
+	}
+
+	.map [data-label='right'] {
+		translate: calc(var(--pin) / -2 - 0.2rem) -50%;
+	}
+
+	.map [data-label='above'] i,
+	.map [data-label='left'] i {
 		order: 1;
 	}
 

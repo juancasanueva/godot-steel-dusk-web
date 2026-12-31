@@ -14,9 +14,9 @@ export const release = `${repo}/releases/tag/v${version}`;
 const file = (name: string) => `${repo}/releases/download/v${version}/Steel-Dusk-v${version}-${name}`;
 
 export const platforms: Platform[] = [
-	{ name: 'Windows', needs: '64-bit PC. ZIP, 138 MB', href: file('windows-x86_64.zip'), action: 'Download for Windows' },
-	{ name: 'Linux', needs: '64-bit PC (x86_64). TAR.GZ, 131 MB', href: file('linux-x86_64.tar.gz'), action: 'Download for Linux' },
-	{ name: 'Mac', needs: 'macOS 13 or later, on Intel 11. ZIP, 160 MB', href: file('macos-universal.zip'), action: 'Download for Mac' },
+	{ name: 'Windows', needs: '64-bit PC. ZIP, 155 MB', href: file('windows-x86_64.zip'), action: 'Download for Windows' },
+	{ name: 'Linux', needs: '64-bit PC (x86_64). TAR.GZ, 148 MB', href: file('linux-x86_64.tar.gz'), action: 'Download for Linux' },
+	{ name: 'Mac', needs: 'macOS 13 or later, on Intel 11. ZIP, 177 MB', href: file('macos-universal.zip'), action: 'Download for Mac' },
 	{ name: 'iPhone', needs: 'iOS 16 or later', href: null, action: 'Open in the App Store' },
 	{ name: 'iPad', needs: 'iPadOS 16 or later', href: null, action: 'Open in the App Store' },
 ];
@@ -25,8 +25,8 @@ export const released = platforms.some((platform) => platform.href !== null);
 
 /** The campaign the map opens with: five victories in, as in the picture of the game. */
 export const opening = {
-	blue: ['cologne', 'leer', 'frankfurt', 'tuebingen', 'fulda'],
-	red: ['berlin', 'dresden', 'goerlitz', 'straubing', 'wismar'],
+	blue: ['cologne', 'leer', 'frankfurt', 'hamburg', 'fulda'],
+	red: ['berlin', 'buckow', 'dresden', 'goerlitz', 'wismar'],
 } as const;
 
 export interface Vehicle {

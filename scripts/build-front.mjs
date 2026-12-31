@@ -335,7 +335,7 @@ const borders = [...shared]
 
 // ---- Checks ----
 
-check(places.length === 15, '15 places expected');
+check(places.length === 20, '20 places expected');
 /** @type {Set<string>} */
 const pairs = new Set();
 places.forEach((/** @type {{ id: string, x: number, y: number, neighbours: string[] }} */ p) => {
@@ -413,7 +413,7 @@ export interface Place {
 
 /**
  * The line that two territories share: a place, and another one or the land beside Germany, "west" (BLUE) or "east" (RED).
- * Two pairs meet too briefly to be neighbours, but the front can still run between them, as in the game.
+ * Two places can meet too briefly to be neighbours. The front still runs between them then, as in the game.
  */
 export interface Border {
 	a: string;

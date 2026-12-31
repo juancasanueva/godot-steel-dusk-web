@@ -10,7 +10,7 @@ test('a new campaign starts with nothing, and only the places at the own border 
 	const owners = setUp(places, 'blue');
 	assert.equal(held(owners, 'blue'), 0);
 	assert.deepEqual(targets(places, owners, 'blue').sort(), ['cologne', 'frankfurt', 'friedrichstadt', 'leer', 'tuebingen']);
-	assert.deepEqual(targets(places, setUp(places, 'red'), 'red').sort(), ['berlin', 'dresden', 'goerlitz', 'straubing', 'wismar']);
+	assert.deepEqual(targets(places, setUp(places, 'red'), 'red').sort(), ['buckow', 'dresden', 'goerlitz', 'straubing', 'ummerstadt', 'wismar']);
 });
 
 test('taking a place opens its neighbours', () => {
