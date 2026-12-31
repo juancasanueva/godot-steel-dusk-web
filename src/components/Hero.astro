@@ -107,7 +107,10 @@ import { released } from '../data/game.ts';
 		}
 	}
 
+	/* The letters of the title reach far out of their line. Without a layer of its own, the menu would lie below them. */
 	nav {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0 clamp(1.1rem, 2.5vw, 2.25rem);
