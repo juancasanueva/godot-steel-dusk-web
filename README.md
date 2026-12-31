@@ -27,7 +27,9 @@ Then open http://localhost:4321.
 
 ## Common changes
 
-**Offer a download.** Put its address in `href` in [`src/data/game.ts`](src/data/game.ts). As soon as one platform has an address, the buttons on the page say "Download" and no longer point to the source.
+**Offer a download.** Put its address in `href` in [`src/data/game.ts`](src/data/game.ts). As long as one platform has an address, the buttons on the page say "Download" and do not point to the source.
+
+**Offer a new version.** Change `version` in `src/data/game.ts` once the release is on GitHub. The addresses follow from it, as long as the files keep their names. Correct the file sizes there too.
 
 **Change text, figures, controls or credits.** Most of them are in `src/data/game.ts` too. The rest is in the component of its section.
 

@@ -9,21 +9,14 @@ export interface Platform {
 	action: string;
 }
 
-const release = `${repo}/releases/download/v${version}`;
-
-/**
- * The addresses a release would have, following the names of the other games:
- *   ${release}/Steel-Dusk-v${version}-windows-x86_64.zip
- *   ${release}/Steel-Dusk-v${version}-macos-universal.zip
- *   ${release}/Steel-Dusk-v${version}-linux-x86_64.tar.gz
- * Put one in `href` and the page offers it, here and in the opening.
- */
-export const releaseBase = release;
+/** The page of the release, with its notes and checksums. */
+export const release = `${repo}/releases/tag/v${version}`;
+const file = (name: string) => `${repo}/releases/download/v${version}/Steel-Dusk-v${version}-${name}`;
 
 export const platforms: Platform[] = [
-	{ name: 'Windows', needs: '64-bit PC', href: null, action: 'Download for Windows' },
-	{ name: 'Linux', needs: '64-bit PC (x86_64)', href: null, action: 'Download for Linux' },
-	{ name: 'Mac', needs: 'Apple silicon or Intel', href: null, action: 'Download for Mac' },
+	{ name: 'Windows', needs: '64-bit PC. ZIP, 138 MB', href: file('windows-x86_64.zip'), action: 'Download for Windows' },
+	{ name: 'Linux', needs: '64-bit PC (x86_64). TAR.GZ, 131 MB', href: file('linux-x86_64.tar.gz'), action: 'Download for Linux' },
+	{ name: 'Mac', needs: 'macOS 13 or later, on Intel 11. ZIP, 160 MB', href: file('macos-universal.zip'), action: 'Download for Mac' },
 	{ name: 'iPhone', needs: 'iOS 16 or later', href: null, action: 'Open in the App Store' },
 	{ name: 'iPad', needs: 'iPadOS 16 or later', href: null, action: 'Open in the App Store' },
 ];

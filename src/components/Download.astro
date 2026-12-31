@@ -1,5 +1,5 @@
 ---
-import { platforms, released, repo } from '../data/game.ts';
+import { platforms, release, released, repo, version } from '../data/game.ts';
 ---
 
 <section id="download">
@@ -8,7 +8,26 @@ import { platforms, released, repo } from '../data/game.ts';
 			<h2>{released ? 'Get Steel Dusk' : 'Five platforms, one battle'}</h2>
 			{
 				released ? (
-					<p>The Windows and Mac versions are not signed, so both systems warn you on the first start.</p>
+					<>
+						<p>Version {version} is ready for Windows, Linux and Mac. Extract the whole archive, then start the game from its folder:</p>
+						<dl>
+							<dt>Windows</dt>
+							<dd>
+								Run <code>Steel-Dusk.exe</code>. It is not signed, so Windows may warn you.
+							</dd>
+							<dt>Linux</dt>
+							<dd>
+								Run <code>./Steel-Dusk.x86_64</code>.
+							</dd>
+							<dt>Mac</dt>
+							<dd>
+								Open <code>Steel Dusk.app</code>. It is signed, and checked by Apple.
+							</dd>
+						</dl>
+						<p>
+							<a href={release}>Release notes and checksums</a>
+						</p>
+					</>
 				) : (
 					<>
 						<p>There are no finished downloads yet. Until there are, the game runs from its source on Windows, Linux and Mac:</p>
@@ -78,6 +97,16 @@ import { platforms, released, repo } from '../data/game.ts';
 		gap: 0.4rem;
 		padding-left: 1.3em;
 		list-style: decimal;
+	}
+
+	dl {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0.4rem 1.25rem;
+	}
+
+	dt {
+		font-weight: 700;
 	}
 
 	ol li::marker {
